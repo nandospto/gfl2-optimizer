@@ -12,7 +12,6 @@ const detailEmptyEl = document.getElementById("detail-empty") as HTMLParagraphEl
 const detailContentEl = document.getElementById("detail-content") as HTMLDivElement;
 
 let characters: Character[] = [];
-let fcharacters: FullChar[] = [];
 
 function renderCharacters() {
   if (characters.length === 0) {
