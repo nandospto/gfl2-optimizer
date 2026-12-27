@@ -9,7 +9,7 @@ type Attachment struct {
 	Health       float64 `json:"health"`
 	Defense      float64 `json:"defense"`
 	CritRate     float64 `json:"crit_rate"`
-	CritDamage   float64 `json:"crit_damage"`
+	CritDamage   float64 `json:"crit_dmg"`
 	AttackBoost  float64 `json:"attack_boost"`
 	HealthBoost  float64 `json:"health_boost"`
 	DefenseBoost float64 `json:"defense_boost"`

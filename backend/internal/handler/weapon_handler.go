@@ -21,7 +21,7 @@ func (h *WeaponHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	c, err := h.svc.GetAll(r.Context())
 	if err != nil {
 		if errors.Is(err, service.ErrNotFound) {
-			http.Error(w, "character not found", http.StatusNotFound)
+			http.Error(w, "weapon not found", http.StatusNotFound)
 			return
 		}
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -42,7 +42,7 @@ func (h *WeaponHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	c, err := h.svc.GetByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, service.ErrNotFound) {
-			http.Error(w, "character not found", http.StatusNotFound)
+			http.Error(w, "weapon not found", http.StatusNotFound)
 			return
 		}
 		http.Error(w, "internal error", http.StatusInternalServerError)

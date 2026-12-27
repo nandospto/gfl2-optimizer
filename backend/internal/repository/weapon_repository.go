@@ -34,7 +34,7 @@ func (r *WeaponRepository) GetAll(ctx context.Context) ([]*model.Weapon, error) 
 	for rows.Next() {
 		var c model.Weapon
 		err := rows.Scan(
-			&c.ID, &c.Name, &c.Level, &c.Rarity, &c.Type, &c.Rank,
+			&c.ID, &c.Name, &c.Rarity, &c.Level, &c.Type, &c.Rank,
 		)
 		if err != nil {
 			return nil, err
@@ -53,7 +53,7 @@ func (r *WeaponRepository) GetByID(ctx context.Context, id int64) (*model.Weapon
 
 	var c model.Weapon
 	err := r.db.QueryRowContext(ctx, q, id).Scan(
-		&c.ID, &c.Name, &c.Level, &c.Rarity, &c.Type, &c.Rank,
+		&c.ID, &c.Name, &c.Rarity, &c.Level, &c.Type, &c.Rank,
 	)
 	if err != nil {
 		return nil, err

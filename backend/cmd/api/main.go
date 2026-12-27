@@ -33,22 +33,31 @@ func main() {
 		log.Fatalf("erro ao conectar (ping) no SQLite: %v", err)
 	}
 
-	repository := repository.NewCharacterRepository(db)
-	svc := service.NewCharacterService(repository)
-	h := handler.NewCharacterHandler(svc)
+	characterrepository := repository.NewCharacterRepository(db)
+	charactersvc := service.NewCharacterService(characterrepository)
+
+	weaponrepository := repository.NewWeaponRepository(db)
+	weaponsvc := service.NewWeaponService(weaponrepository)
+
+	attachmentrepository := repository.NewAttachmentRepository(db)
+	attachmentsvc := service.NewAttachmentService(attachmentrepository)
+
+	hcharacter := handler.NewCharacterHandler(charactersvc)
+	hweapon := handler.NewWeaponHandler(weaponsvc)
+	hattachment := handler.NewAttachmentHandler(attachmentsvc)
 
 	mux := http.NewServeMux()
 	// characters
-	mux.HandleFunc("GET /api/characters/{id}", h.GetByID)
-	mux.HandleFunc("GET /api/characters", h.GetAll)
+	mux.HandleFunc("GET /api/characters/{id}", hcharacter.GetByID)
+	mux.HandleFunc("GET /api/characters", hcharacter.GetAll)
 
 	// weapons
-	mux.HandleFunc("GET /api/weapons/{id}", h.GetByID)
-	mux.HandleFunc("GET /api/weapons", h.GetAll)
+	mux.HandleFunc("GET /api/weapons/{id}", hweapon.GetByID)
+	mux.HandleFunc("GET /api/weapons", hweapon.GetAll)
 
 	// attachments
-	mux.HandleFunc("GET /api/attachments/{id}", h.GetByID)
-	mux.HandleFunc("GET /api/attachments", h.GetAll)
+	mux.HandleFunc("GET /api/attachments/{id}", hattachment.GetByID)
+	mux.HandleFunc("GET /api/attachments", hattachment.GetAll)
 
 	fmt.Printf("Connected to SQLite database at %s\n", dbPath)
 

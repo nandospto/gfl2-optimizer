@@ -18,8 +18,7 @@ func (r *AttachmentRepository) GetAll(ctx context.Context) ([]*model.Attachment,
 	const q = `
 		SELECT id, type, set_name, is_calibrated, attack, health, defense,
 			crit_rate, crit_damage, attack_boost, health_boost, defense_boost
-		FROM attachment
-		WHERE id = ?`
+		FROM attachment`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {

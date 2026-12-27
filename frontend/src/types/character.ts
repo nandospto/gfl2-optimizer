@@ -6,7 +6,7 @@ export interface Character {
 	remold: number;
 	element: string;
     vertebrae: number;
-    enchancement: number;
+    enhancement: number;
     max_keys: number;
     weapon_id: number;
     weapon_type: string;
