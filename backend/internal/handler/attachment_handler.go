@@ -10,10 +10,10 @@ import (
 )
 
 type AttachmentHandler struct {
-	svc *service.CharacterService
+	svc *service.AttachmentService
 }
 
-func NewAttachmentHandler(svc *service.CharacterService) *AttachmentHandler {
+func NewAttachmentHandler(svc *service.AttachmentService) *AttachmentHandler {
 	return &AttachmentHandler{svc: svc}
 }
 

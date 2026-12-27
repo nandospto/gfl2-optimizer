@@ -10,10 +10,10 @@ import (
 )
 
 type WeaponHandler struct {
-	svc *service.CharacterService
+	svc *service.WeaponService
 }
 
-func NewWeaponHandler(svc *service.CharacterService) *WeaponHandler {
+func NewWeaponHandler(svc *service.WeaponService) *WeaponHandler {
 	return &WeaponHandler{svc: svc}
 }
 

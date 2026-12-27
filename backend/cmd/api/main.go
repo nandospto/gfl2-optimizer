@@ -18,7 +18,7 @@ import (
 
 func main() {
 	dbPath := filepath.Join("../", "database", "gfl2accountoptimizer.db")
-	dsn := fmt.Sprintf("file:%s?mode=rw&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"", filepath.ToSlash(dbPath))
+	dsn := fmt.Sprintf("file:%s?mode=rw&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", filepath.ToSlash(dbPath))
 	db, err := sql.Open("sqlite", dsn)
 
 	if err != nil {
