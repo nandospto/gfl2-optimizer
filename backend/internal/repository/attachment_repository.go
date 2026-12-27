@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"gfl2-optimizer-backend/internal/model"
 )
 
@@ -63,4 +64,51 @@ func (r *AttachmentRepository) GetByID(ctx context.Context, id int64) (*model.At
 		return nil, err
 	}
 	return &c, nil
+}
+
+func (r *AttachmentRepository) Add(ctx context.Context, attachment *model.Attachment) (int64, error) {
+	if attachment == nil {
+		return 0, errors.New("attachment cannot be nil")
+	}
+
+	const q = `
+		INSERT INTO attachment (type, set_name, is_calibrated, attack, health, defense,
+			crit_rate, crit_dmg, attack_boost, health_boost, defense_boost)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+
+	result, err := r.db.ExecContext(ctx, q,
+		attachment.Type, attachment.SetName, attachment.IsCalibrated, attachment.Attack, attachment.Health, attachment.Defense,
+		attachment.CritRate, attachment.CritDamage, attachment.AttackBoost, attachment.HealthBoost, attachment.DefenseBoost,
+	)
+
+	if err != nil {
+		return 0, err
+	}
+
+	return result.LastInsertId()
+
+}
+
+// PUT
+func (r *AttachmentRepository) Update(ctx context.Context, attachment *model.Attachment) (int64, error) {
+	if attachment == nil {
+		return 0, errors.New("attachment cannot be nil")
+	}
+
+	const q = `
+		UPDATE attachment
+		SET type = ?, set_name = ?, is_calibrated = ?, attack = ?, health = ?, defense = ?,
+			crit_rate = ?, crit_dmg = ?, attack_boost = ?, health_boost = ?, defense_boost = ?
+		WHERE id = ?`
+
+	result, err := r.db.ExecContext(ctx, q,
+		attachment.Type, attachment.SetName, attachment.IsCalibrated, attachment.Attack, attachment.Health, attachment.Defense,
+		attachment.CritRate, attachment.CritDamage, attachment.AttackBoost, attachment.HealthBoost, attachment.DefenseBoost,
+		attachment.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return result.RowsAffected()
 }

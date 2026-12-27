@@ -17,6 +17,7 @@ func NewCharacterHandler(svc *service.CharacterService) *CharacterHandler {
 	return &CharacterHandler{svc: svc}
 }
 
+// Get
 func (h *CharacterHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	c, err := h.svc.GetAll(r.Context())
 	if err != nil {
@@ -72,4 +73,9 @@ func (h *CharacterHandler) GetFullByID(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(c)
+}
+
+// Post
+func (h *CharacterHandler) AddCharacter(w http.ResponseWriter, r *http.Request) {
+
 }

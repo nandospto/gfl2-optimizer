@@ -17,7 +17,7 @@ func NewCharacterRepository(db *sql.DB) *CharacterRepository {
 func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, error) {
 	const q = `
 		SELECT id, name, rarity, level, remold, element,
-		       vertebrae, enhancement, max_keys, weapon_id, weapon_type
+		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
 		FROM character`
 
 	rows, err := r.db.QueryContext(ctx, q)
@@ -32,7 +32,7 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 		var c model.Character
 		err := rows.Scan(
 			&c.ID, &c.Name, &c.Rarity, &c.Level, &c.Remold, &c.Element,
-			&c.Vertebrae, &c.Enhancement, &c.MaxKeys, &c.WeaponID, &c.WeaponType,
+			&c.Vertebrae, &c.Enhancement, &c.MaxKeys, &c.WeaponID, &c.WeaponType, &c.Owned,
 		)
 		if err != nil {
 			return nil, err
@@ -50,14 +50,14 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 func (r *CharacterRepository) GetByID(ctx context.Context, id int64) (*model.Character, error) {
 	const q = `
 		SELECT id, name, rarity, level, remold, element,
-		       vertebrae, enhancement, max_keys, weapon_id, weapon_type
+		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
 		FROM character
 		WHERE id = ?`
 
 	var c model.Character
 	err := r.db.QueryRowContext(ctx, q, id).Scan(
 		&c.ID, &c.Name, &c.Rarity, &c.Level, &c.Remold, &c.Element,
-		&c.Vertebrae, &c.Enhancement, &c.MaxKeys, &c.WeaponID, &c.WeaponType,
+		&c.Vertebrae, &c.Enhancement, &c.MaxKeys, &c.WeaponID, &c.WeaponType, &c.Owned,
 	)
 	if err != nil {
 		return nil, err
@@ -170,4 +170,25 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 	}
 
 	return full, nil
+}
+
+// Update
+func (r *CharacterRepository) Update(ctx context.Context, c *model.Character) error {
+	if c == nil {
+		return nil
+	}
+
+	const q = `
+		UPDATE character
+		SET name = ?, rarity = ?, level = ?, remold = ?, element = ?,
+		    vertebrae = ?, enhancement = ?, max_keys = ?, weapon_id = ?, weapon_type = ?
+		WHERE id = ?`
+
+	_, err := r.db.ExecContext(ctx, q, c.Name, c.Rarity, c.Level, c.Remold, c.Element,
+		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.ID)
+
+	if err != nil {
+		return err
+	}
+	return nil
 }

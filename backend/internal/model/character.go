@@ -12,6 +12,7 @@ type Character struct {
 	MaxKeys     int    `json:"max_keys"`
 	WeaponID    *int64 `json:"weapon_id"`
 	WeaponType  string `json:"weapon_type"`
+	Owned       int    `json:"owned"`
 }
 
 type EquippedAttachment struct {
