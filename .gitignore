@@ -1,0 +1,18 @@
+# Go
+backend/bin/
+*.exe
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Banco (os scripts .sql continuam versionados)
+*.db
+*.db-wal
+*.db-shm
+*.sqbpro
+*.txt
+
+# Locais
+.env
+*.7z

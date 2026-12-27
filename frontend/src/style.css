@@ -1,0 +1,321 @@
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --text: #1b2430;
+  --muted: #586474;
+  --line: #cfd6de;
+  --accent: #6b7787;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151b23;
+    --surface: #1e2631;
+    --text: #e6ebf1;
+    --muted: #9aa7b8;
+    --line: #303b4a;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 1rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+h1 { font-size: 1.4rem; }
+h2 { margin-top: 0; }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) 2fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+dt, #status, #detail-empty { color: var(--muted); }
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+}
+
+dd { margin: 0; }
+
+/* Cores por elemento */
+[data-element="Burn"]      { --accent: #d9542b; }
+[data-element="Freeze"]    { --accent: #3aa6c9; }
+[data-element="Electric"]  { --accent: #b9930f; }
+[data-element="Physical"]  { --accent: #8a8f98; }
+[data-element="Corrosion"] { --accent: #8b5cc2; }
+[data-element="Hydro"]     { --accent: #2f6fd1; }
+[data-element="Omni"]      { --accent: #c98a4b; }
+
+.gfl-card {
+  background: linear-gradient(180deg, #1b2228 0%, #14191e 100%);
+  color: #e6ecf0;
+  border: 1px solid #2e3840;
+  border-radius: 6px;
+  padding: 1.25rem;
+  max-width: 640px;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Cabeçalho */
+.gfl-title-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.gfl-header h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f4f7f9;
+}
+
+.gfl-rarity {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #e5a922;
+}
+
+.gfl-accent-bar {
+  width: 36px;
+  height: 4px;
+  background-color: #e5a922; /* Amarelo característico do menu GFL2 */
+  margin: 0.5rem 0 0.85rem;
+  border-radius: 1px;
+}
+
+/* Badges (Sentinel / Hydro / Tipo de arma) */
+.gfl-badges {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.gfl-badge {
+  background-color: #222a30;
+  border: 1px solid #38444e;
+  border-radius: 4px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #cfd8df;
+}
+
+.gfl-badge--element {
+  border-color: var(--accent, #38444e);
+  color: #ffffff;
+  background: color-mix(in srgb, var(--accent, #222a30) 22%, #222a30);
+}
+
+/* Linha de Vertebrae, Enhancement e Nível */
+.gfl-progression {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid #28323a;
+  border-bottom: 1px solid #28323a;
+  margin-bottom: 1rem;
+}
+
+.gfl-node {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: #14191e;
+}
+
+.gfl-node--gold {
+  border: 2px solid #d4b16a;
+  color: #f3dfb3;
+}
+
+.gfl-node--cyan {
+  border: 2px solid #6ab4d4;
+  color: #bfe6f7;
+}
+
+.gfl-level {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-left: 0.25rem;
+}
+
+.gfl-level-max {
+  font-size: 0.95rem;
+  color: #8b98a3;
+  font-weight: 500;
+}
+
+/* Caixas de status inferiores */
+.gfl-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.gfl-stat-box {
+  background-color: #1f272e;
+  border: 1px solid #2d3740;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+}
+
+.gfl-stat-box dt {
+  font-size: 0.75rem;
+  color: #8b98a3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gfl-stat-box dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f0f4f7;
+}
+
+/* Layout geral lado a lado */
+.gfl-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Grade de 4 colunas como na captura */
+.gfl-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.gfl-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+/* Card individual da lista */
+.gfl-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4.1;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #3c434a 0%, #272d33 70%, #171c20 100%);
+  border: 2px solid #2c353d;
+  border-radius: 4px;
+  color: #f0f4f7;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.gfl-slot:hover {
+  border-color: #6b7985;
+}
+
+.gfl-slot:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Borda laranja característica da personagem selecionada */
+.gfl-slot[aria-current="true"] {
+  border-color: #e86f2c;
+  box-shadow: 0 0 0 1px #e86f2c;
+}
+
+/* Badge do elemento no canto superior esquerdo */
+.gfl-slot-element {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 25, 30, 0.85);
+  border: 1px solid var(--accent, #555);
+  border-radius: 3px;
+  color: var(--accent, #fff);
+}
+
+/* Área central que substitui a foto pelo nome */
+.gfl-slot-portrait {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 1.6rem 0.35rem 0.35rem;
+  text-align: center;
+}
+
+.gfl-slot-portrait [data-field="name"] {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  word-break: break-word;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Rodapé com barra de raridade e Lv. */
+.gfl-slot-footer {
+  width: 100%;
+  background: #14181c;
+  border-top: 3px solid #d49b27; /* Dourado padrão (5★ / Elite) */
+  padding: 0.2rem 0;
+  text-align: center;
+}
+
+/* Raridade 4★ (Standard) em roxo, igual à imagem */
+.gfl-slot[data-rarity="4"] .gfl-slot-footer,
+.gfl-slot[data-rarity="SR"] .gfl-slot-footer {
+  border-top-color: #8b5cc2;
+}
+
+.gfl-slot-footer small {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #eef3f7;
+}
+
+.gfl-rarity::after {
+  content: "★";
+}
+
+/* Tela estreita: manter no fim do arquivo */
+@media (max-width: 40rem) {
+  .gfl-layout { grid-template-columns: 1fr; }
+  .gfl-card { max-width: none; }
+}

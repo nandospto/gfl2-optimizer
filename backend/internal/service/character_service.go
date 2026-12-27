@@ -1,0 +1,41 @@
+package service
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"gfl2-optimizer-backend/internal/model"
+	"gfl2-optimizer-backend/internal/repository"
+)
+
+var ErrNotFound = errors.New("not found")
+
+type CharacterService struct {
+	repo *repository.CharacterRepository
+}
+
+func NewCharacterService(repo *repository.CharacterRepository) *CharacterService {
+	return &CharacterService{repo: repo}
+}
+
+func (s *CharacterService) GetAll(ctx context.Context) ([]*model.Character, error) {
+	c, err := s.repo.GetAll(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return c, nil
+}
+
+func (s *CharacterService) GetByID(ctx context.Context, id int64) (*model.Character, error) {
+	c, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return c, nil
+}

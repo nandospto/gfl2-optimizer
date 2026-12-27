@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GFL2 Optimizer</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>GFL2 Optimizer</h1>
+  </header>
+
+  <main class="gfl-layout">
+    <!-- Lista Lateral em Grade (3 colunas) -->
+    <section class="gfl-roster" aria-label="Personagens">
+      <p id="status" role="status">Carregando personagens…</p>
+      <ul id="character-list" class="gfl-grid"></ul>
+    </section>
+
+    <!-- Painel de Detalhes -->
+    <section id="detail" aria-live="polite">
+      <p id="detail-empty">Escolha uma personagem na lista.</p>
+
+      <div id="detail-content" class="gfl-card" hidden>
+        <header class="gfl-header">
+          <div class="gfl-title-group">
+            <h2 data-field="name"></h2>
+            <span class="gfl-rarity" data-field="rarity"></span>
+          </div>
+          <div class="gfl-accent-bar"></div>
+        </header>
+
+        <!-- Badges com Ícones -->
+        <div class="gfl-badges">
+          <span class="gfl-badge">
+            <svg class="gfl-icon" aria-hidden="true">
+              <use href="#icon-weapon"></use>
+            </svg>
+            <span data-field="weapon_type"></span>
+          </span>
+          <span class="gfl-badge gfl-badge--element">
+            <svg id="detail-element-icon" class="gfl-icon" aria-hidden="true">
+              <use href="#icon-Physical"></use>
+            </svg>
+            <span data-field="element"></span>
+          </span>
+        </div>
+
+        <!-- Linha de Progressão (Vertebrae, Enhancement, Nível) -->
+        <div class="gfl-progression">
+          <span class="gfl-node gfl-node--gold" title="Vertebrae" data-field="vertebrae"></span>
+          <span class="gfl-node gfl-node--cyan" title="Enhancement" data-field="enhancement"></span>
+          <span class="gfl-level">
+            Lv.<strong data-field="level"></strong><span class="gfl-level-max">/60</span>
+          </span>
+        </div>
+
+        <!-- Painel de Atributos -->
+        <dl class="gfl-stats">
+          <div class="gfl-stat-box">
+            <dt>Remold</dt>
+            <dd data-field="remold"></dd>
+          </div>
+          <div class="gfl-stat-box">
+            <dt>Max Keys</dt>
+            <dd data-field="max_keys"></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <!-- Template do Card da Lista (estilo grade GFL2) -->
+  <template id="character-item">
+    <li>
+      <button type="button" class="gfl-slot">
+        <!-- Canto superior esquerdo: ícone do elemento -->
+        <span class="gfl-slot-element" aria-hidden="true">
+          <svg class="gfl-icon">
+            <use href="#icon-Physical"></use>
+          </svg>
+        </span>
+
+        <!-- Área central (onde entrará a foto futuramente; exibe o nome agora) -->
+        <div class="gfl-slot-portrait">
+          <span data-field="name"></span>
+        </div>
+
+        <!-- Barra de raridade + Nível no rodapé -->
+        <div class="gfl-slot-footer">
+          <small data-field="level"></small>
+        </div>
+      </button>
+    </li>
+  </template>
+
+  <!-- Sprite de Ícones SVG -->
+  <svg hidden>
+    <!-- Burn (Chama) -->
+    <symbol id="icon-Burn" viewBox="0 0 24 24">
+      <path fill="currentColor"
+        d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.5 1 2.5 2.5 2.5s2.5-1 2.5-2.5c0-1.2-.6-2.3-1.2-3.2 2.7 1.3 4.7 4 4.7 7.2 0 4.1-3.4 7.5-7.5 7.5S3.5 18.6 3.5 14.5C3.5 9.5 8 5.5 12 2z" />
+    </symbol>
+    <!-- Freeze (Floco de neve) -->
+    <symbol id="icon-Freeze" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
+    </symbol>
+    <!-- Electric (Raio) -->
+    <symbol id="icon-Electric" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+    </symbol>
+    <!-- Hydro (Onda / Gota) -->
+    <symbol id="icon-Hydro" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+        d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7M17 4v3h-3M7 20v-3h3" />
+    </symbol>
+    <!-- Corrosion (Bio / Tríade) -->
+    <symbol id="icon-Corrosion" viewBox="0 0 24 24">
+      <circle cx="12" cy="7" r="3" fill="currentColor" />
+      <circle cx="7.5" cy="15.5" r="3" fill="currentColor" />
+      <circle cx="16.5" cy="15.5" r="3" fill="currentColor" />
+      <circle cx="12" cy="12.5" r="1.5" fill="currentColor" />
+    </symbol>
+    <!-- Physical (Hexágono) -->
+    <symbol id="icon-Physical" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+    </symbol>
+    <!-- Omni (Estrela) -->
+    <symbol id="icon-Omni" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 2l2.6 6.8L22 9.5l-5.5 4.8L18.2 21 12 17.3 5.8 21l1.7-6.7L2 9.5l7.4-.7L12 2z" />
+    </symbol>
+    <!-- Arma genérica -->
+    <symbol id="icon-weapon" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M2 10h15l3-2h2v4h-3l-2 2h-4l-1 4H9l1-4H5l-1 2H2v-6z" />
+    </symbol>
+  </svg>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
