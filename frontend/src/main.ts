@@ -1,6 +1,7 @@
-import { fetchCharacters } from './services/api';
+import { fetchCharacters, fetchFullChar } from "./services/api";
+import type { Character, FullChar } from "./types/character";
 
-type Character = Awaited<ReturnType<typeof fetchCharacters>>[number];
+const fullCharCache = new Map<number, FullChar>();
 
 const statusEl = document.getElementById("status") as HTMLParagraphElement;
 const listEl = document.getElementById("character-list") as HTMLUListElement;
@@ -11,6 +12,7 @@ const detailEmptyEl = document.getElementById("detail-empty") as HTMLParagraphEl
 const detailContentEl = document.getElementById("detail-content") as HTMLDivElement;
 
 let characters: Character[] = [];
+let fcharacters: FullChar[] = [];
 
 function renderCharacters() {
   if (characters.length === 0) {
@@ -48,45 +50,113 @@ function renderCharacters() {
   listEl.replaceChildren(...nodes);
 }
 
-function showCharacterDetail(char: Character) {
-  // Aplica o data-element no #detail (ativa o --accent do CSS)
-  detailEl.dataset.element = char.element;
+function showCharacterDetail(data: FullChar) {
+  // Desestrutura o objeto FullChar corrigindo o acesso a character.element
+  const { character, weapon, attachments = [], keys = [] } = data;
 
-  // Alterna visibilidade entre estado vazio e conteúdo
+  // 1. Aplica o data-element no #detail (ativa o --accent do CSS)
+  detailEl.dataset.element = character.element;
+
   detailEmptyEl.hidden = true;
   detailContentEl.hidden = false;
 
-  // Atualiza o ícone SVG do elemento dentro do #detail
+  // 2. Atualiza o ícone SVG do elemento
   const detailIconUse = detailContentEl.querySelector<SVGUseElement>("#detail-element-icon use");
   if (detailIconUse) {
-    detailIconUse.setAttribute("href", `#icon-${char.element}`);
+    detailIconUse.setAttribute("href", `#icon-${character.element}`);
   }
 
-  // Preenche automaticamente todos os elementos [data-field] do #detail-content
+  // 3. Preenche os campos simples da tabela `character`
   const fields = detailContentEl.querySelectorAll<HTMLElement>("[data-field]");
-
   fields.forEach((el) => {
     const key = el.dataset.field as keyof Character;
-    const value = char[key];
+    const value = character[key];
     el.textContent = value !== null && value !== undefined ? String(value) : "—";
   });
+
+  // 4. Renderiza a Arma Equipada
+  const weaponEl = document.getElementById("detail-weapon")!;
+  if (weapon) {
+    weaponEl.dataset.rarity = weapon.rarity;
+    weaponEl.innerHTML = `
+      <div class="gfl-weapon-main">
+        <strong>${weapon.name}</strong>
+        <span class="gfl-weapon-rank">R${weapon.rank}</span>
+      </div>
+      <small>Lv.${weapon.level}/60 • ${weapon.type}</small>
+    `;
+  } else {
+    delete weaponEl.dataset.rarity;
+    weaponEl.innerHTML = `<span class="gfl-muted">Nenhuma arma equipada</span>`;
+  }
+
+  // 5. Renderiza os 4 Slots de Attachments
+  const attachmentsEl = document.getElementById("detail-attachments")!;
+  const slots = [1, 2, 3, 4] as const;
+
+  attachmentsEl.innerHTML = slots
+    .map((slotNum) => {
+      const att = attachments.find((a) => a.slot === slotNum);
+      if (!att) {
+        return `<li class="gfl-att-slot is-empty"><span>Slot ${slotNum}</span><small>Vazio</small></li>`;
+      }
+      return `
+        <li class="gfl-att-slot ${att.is_calibrated ? "is-calibrated" : ""}">
+          <span class="gfl-att-type">${att.type}</span>
+          <small class="gfl-att-set">${att.set_name}</small>
+        </li>
+      `;
+    })
+    .join("");
+
+  // 6. Renderiza as Keys (Neural Helix)
+  const keysEl = document.getElementById("detail-keys")!;
+  const keysActiveEl = document.getElementById("detail-keys-active")!;
+  const unlockedCount = keys.filter((k) => k.unlocked).length;
+
+  keysActiveEl.textContent = String(unlockedCount);
+
+  if (keys.length > 0) {
+    keysEl.innerHTML = keys
+      .map(
+        (k) => `
+        <li class="gfl-key-item ${k.unlocked ? "is-unlocked" : ""}" title="${k.type} (${k.cores_cost} cores)">
+          <span class="gfl-key-dot"></span>
+          <span class="gfl-key-name">${k.name}</span>
+        </li>
+      `
+      )
+      .join("");
+  } else {
+    keysEl.innerHTML = `<li class="gfl-muted">Nenhuma key cadastrada</li>`;
+  }
 }
 
 // Delegação de clique na lista + indicação visual de item ativo (aria-current)
-listEl.addEventListener("click", (event) => {
+listEl.addEventListener("click", async (event) => {
   const button = (event.target as HTMLElement).closest("button");
   if (!button) return;
 
   const id = Number(button.dataset.id);
-  const selected = characters.find((c) => c.id === id);
-  if (!selected) return;
 
+  // Marca o botão ativo imediatamente
   listEl.querySelectorAll("button[aria-current]").forEach((btn) => {
     btn.removeAttribute("aria-current");
   });
   button.setAttribute("aria-current", "true");
 
-  showCharacterDetail(selected);
+  try {
+    let fullData = fullCharCache.get(id);
+
+    if (!fullData) {
+      fullData = await fetchFullChar(id);
+      fullCharCache.set(id, fullData);
+    }
+
+    showCharacterDetail(fullData);
+  } catch (error) {
+    console.error("Falha ao carregar detalhes:", error);
+  }
 });
 
 // Inicialização com tratamento de erro caso a API esteja indisponível

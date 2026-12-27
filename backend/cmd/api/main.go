@@ -49,6 +49,7 @@ func main() {
 	mux := http.NewServeMux()
 	// characters
 	mux.HandleFunc("GET /api/characters/{id}", hcharacter.GetByID)
+	mux.HandleFunc("GET /api/characters/full/{id}", hcharacter.GetFullByID)
 	mux.HandleFunc("GET /api/characters", hcharacter.GetAll)
 
 	// weapons

@@ -27,7 +27,12 @@ build:
 
 build-arm:
 	$(MKDIR)
-	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o $(BIN_DIR)/$(APP_NAME)-arm64 $(CMD_PATH)
+ifeq ($(OS),Windows_NT)
+	powershell -NoProfile -Command "$$env:GOOS='linux'; $$env:GOARCH='arm64'; $$env:CGO_ENABLED='0'; go build -ldflags='-s -w' -o $(BIN_DIR)/$(APP_NAME)-arm64 $(CMD_PATH)"
+else
+	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o $(BIN_DIR)/$(APP_NAME)-arm64 $(CMD_PATH)
+endif
+
 
 test:
 	go test -v ./...

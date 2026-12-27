@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>GFL2 Optimizer</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -25,6 +26,7 @@
       <p id="detail-empty">Escolha uma personagem na lista.</p>
 
       <div id="detail-content" class="gfl-card" hidden>
+        <!-- 1. Cabeçalho -->
         <header class="gfl-header">
           <div class="gfl-title-group">
             <h2 data-field="name"></h2>
@@ -33,7 +35,7 @@
           <div class="gfl-accent-bar"></div>
         </header>
 
-        <!-- Badges com Ícones -->
+        <!-- Badges -->
         <div class="gfl-badges">
           <span class="gfl-badge">
             <svg class="gfl-icon" aria-hidden="true">
@@ -49,26 +51,37 @@
           </span>
         </div>
 
-        <!-- Linha de Progressão (Vertebrae, Enhancement, Nível) -->
+        <!-- Linha de Progressão -->
         <div class="gfl-progression">
           <span class="gfl-node gfl-node--gold" title="Vertebrae" data-field="vertebrae"></span>
           <span class="gfl-node gfl-node--cyan" title="Enhancement" data-field="enhancement"></span>
           <span class="gfl-level">
             Lv.<strong data-field="level"></strong><span class="gfl-level-max">/60</span>
           </span>
+          <span class="gfl-remold">Remold <strong data-field="remold"></strong></span>
         </div>
 
-        <!-- Painel de Atributos -->
-        <dl class="gfl-stats">
-          <div class="gfl-stat-box">
-            <dt>Remold</dt>
-            <dd data-field="remold"></dd>
+        <!-- 2. Arma Equipada -->
+        <div class="gfl-section">
+          <h3 class="gfl-section-title">Arma Equipada</h3>
+          <div id="detail-weapon" class="gfl-weapon-box"></div>
+        </div>
+
+        <!-- 3. Attachments (4 slots) -->
+        <div class="gfl-section">
+          <h3 class="gfl-section-title">Attachments</h3>
+          <ul id="detail-attachments" class="gfl-attachments-grid"></ul>
+        </div>
+
+        <!-- 4. Neural Helix / Keys -->
+        <div class="gfl-section">
+          <div class="gfl-section-header">
+            <h3 class="gfl-section-title">Keys</h3>
+            <span class="gfl-keys-count"><span id="detail-keys-active">0</span>/<span
+                data-field="max_keys"></span></span>
           </div>
-          <div class="gfl-stat-box">
-            <dt>Max Keys</dt>
-            <dd data-field="max_keys"></dd>
-          </div>
-        </dl>
+          <ul id="detail-keys" class="gfl-keys-list"></ul>
+        </div>
       </div>
     </section>
   </main>

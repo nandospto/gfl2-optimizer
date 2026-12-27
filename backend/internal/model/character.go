@@ -13,3 +13,24 @@ type Character struct {
 	WeaponID    *int64 `json:"weapon_id"`
 	WeaponType  string `json:"weapon_type"`
 }
+
+type EquippedAttachment struct {
+	Slot int `json:"slot"`
+	Attachment
+}
+
+type CharacterKey struct {
+	ID          int    `json:"id"`
+	CharacterID int    `json:"character_id"`
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	CoresCost   int    `json:"cores_cost"`
+	Unlocked    bool   `json:"unlocked"`
+}
+
+type FullChar struct {
+	Character   Character            `json:"character"`
+	Weapon      *Weapon              `json:"weapon"`      // Ponteiro para serializar como `null` se desarmada
+	Attachments []EquippedAttachment `json:"attachments"` // Slice para serializar como `[]`
+	Keys        []CharacterKey       `json:"keys"`        // Slice para serializar como `[]`
+}

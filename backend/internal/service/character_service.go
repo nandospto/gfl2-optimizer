@@ -39,3 +39,14 @@ func (s *CharacterService) GetByID(ctx context.Context, id int64) (*model.Charac
 	}
 	return c, nil
 }
+
+func (s *CharacterService) GetFullByID(ctx context.Context, id int64) (*model.FullChar, error) {
+	c, err := s.repo.GetFullByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return c, nil
+}

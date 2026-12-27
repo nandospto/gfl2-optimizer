@@ -17,7 +17,7 @@ func NewAttachmentRepository(db *sql.DB) *AttachmentRepository {
 func (r *AttachmentRepository) GetAll(ctx context.Context) ([]*model.Attachment, error) {
 	const q = `
 		SELECT id, type, set_name, is_calibrated, attack, health, defense,
-			crit_rate, crit_damage, attack_boost, health_boost, defense_boost
+			crit_rate, crit_dmg, attack_boost, health_boost, defense_boost
 		FROM attachment`
 
 	rows, err := r.db.QueryContext(ctx, q)
@@ -27,10 +27,6 @@ func (r *AttachmentRepository) GetAll(ctx context.Context) ([]*model.Attachment,
 	defer rows.Close()
 
 	var attachments []*model.Attachment = make([]*model.Attachment, 0)
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
 
 	for rows.Next() {
 		var c model.Attachment
@@ -44,13 +40,17 @@ func (r *AttachmentRepository) GetAll(ctx context.Context) ([]*model.Attachment,
 		attachments = append(attachments, &c)
 	}
 
+	if rows.Err() != nil {
+		return nil, rows.Err()
+	}
+
 	return attachments, nil
 }
 
 func (r *AttachmentRepository) GetByID(ctx context.Context, id int64) (*model.Attachment, error) {
 	const q = `
 		SELECT id, type, set_name, is_calibrated, attack, health, defense,
-			crit_rate, crit_damage, attack_boost, health_boost, defense_boost
+			crit_rate, crit_dmg, attack_boost, health_boost, defense_boost
 		FROM attachment
 		WHERE id = ?`
 

@@ -1,7 +1,8 @@
-import type { Character } from '../types/character';
+import type { Character, FullChar } from '../types/character';
 
 const API_BASE_URL = '/api';
 
+// Full Char list
 export async function fetchCharacters(): Promise<Character[]> {
   try {
     const response = await fetch(`${API_BASE_URL}/characters`);
@@ -20,3 +21,20 @@ export async function fetchCharacters(): Promise<Character[]> {
     throw new Error('Erro desconhecido ao conectar com a API.');
   }
 }
+
+// Full Char details
+export async function fetchFullChar(id: number): Promise<FullChar> {
+  const inicio = performance.now();
+
+  const response = await fetch(`/api/characters/full/${id}`);
+  if (!response.ok) {
+    throw new Error(`Erro ao buscar detalhes: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const fim = performance.now();
+
+  console.log(`fetchFullChar(${id}) levou ${(fim - inicio).toFixed(2)} ms`, data);
+  return data; // <--- Certifique-se de que este return existe e devolve o objeto inteiro!
+}
+

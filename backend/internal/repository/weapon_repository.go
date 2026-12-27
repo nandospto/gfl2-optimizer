@@ -27,10 +27,6 @@ func (r *WeaponRepository) GetAll(ctx context.Context) ([]*model.Weapon, error) 
 
 	var weapons []*model.Weapon = make([]*model.Weapon, 0)
 
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
 	for rows.Next() {
 		var c model.Weapon
 		err := rows.Scan(
@@ -40,6 +36,10 @@ func (r *WeaponRepository) GetAll(ctx context.Context) ([]*model.Weapon, error) 
 			return nil, err
 		}
 		weapons = append(weapons, &c)
+	}
+
+	if rows.Err() != nil {
+		return nil, rows.Err()
 	}
 
 	return weapons, nil
