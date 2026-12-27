@@ -16,3 +16,4 @@ frontend/dist/
 # Locais
 .env
 *.7z
+*.ps1
