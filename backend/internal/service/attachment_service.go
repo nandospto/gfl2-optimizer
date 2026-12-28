@@ -16,7 +16,7 @@ func NewAttachmentService(repo *repository.AttachmentRepository) *AttachmentServ
 	return &AttachmentService{repo: repo}
 }
 
-func (s *AttachmentService) GetAll(ctx context.Context) ([]*model.Attachment, error) {
+func (s *AttachmentService) GetAll(ctx context.Context) ([]*repository.AttachmentWithOwner, error) {
 	c, err := s.repo.GetAll(ctx)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

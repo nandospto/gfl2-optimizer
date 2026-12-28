@@ -40,6 +40,11 @@ function renderCharacters() {
       iconUse.setAttribute("href", `#icon-${char.element}`);
     }
 
+    const portraitEl = clone.querySelector<HTMLImageElement>('[data-field="portrait"]')!;
+    if (portraitEl) {
+      portraitEl.src = `./src/assets/portraits/${toAssetFileName(char.name)}.png`;
+    }
+
     nameEl.textContent = char.name;
     levelEl.textContent = `Lv. ${char.level}`;
 
@@ -55,6 +60,17 @@ function showCharacterDetail(data: FullChar) {
 
   // 1. Aplica o data-element no #detail (ativa o --accent do CSS)
   detailEl.dataset.element = character.element;
+
+  // detailEl.style.setProperty(
+  //   "--bg-whole",
+  //   `url("./src/assets/whole/${toAssetFileName(character.name)}.png")`
+  // );
+
+  const detailBgEl = document.getElementById("detail-bg-whole") as HTMLImageElement | null;
+  if (detailBgEl) {
+    detailBgEl.src = `./src/assets/whole/${toAssetFileName(character.name)}.png`;
+  }
+
 
   detailEmptyEl.hidden = true;
   detailContentEl.hidden = false;
@@ -168,6 +184,12 @@ async function init() {
     statusEl.textContent = "Erro ao carregar personagens. Verifique se o servidor está rodando.";
     console.error(error);
   }
+}
+
+function toAssetFileName(name: string): string {
+  return name
+    .trim()
+    .replace(/[:/\\?*"<>|\s]+/g, '_'); // "Nemesis: Gnosis" -> "Nemesis_Gnosis"
 }
 
 init();

@@ -25,8 +25,10 @@
     <section id="detail" aria-live="polite">
       <p id="detail-empty">Escolha uma personagem na lista.</p>
 
+
       <div id="detail-content" class="gfl-card" hidden>
         <!-- 1. Cabeçalho -->
+        <img id="detail-bg-whole" class="gfl-card-bg" alt="" aria-hidden="true" />
         <header class="gfl-header">
           <div class="gfl-title-group">
             <h2 data-field="name"></h2>
@@ -99,6 +101,7 @@
 
         <!-- Área central (onde entrará a foto futuramente; exibe o nome agora) -->
         <div class="gfl-slot-portrait">
+          <img class="gfl-portrait" data-field="portrait" alt="" loading="lazy" />
           <span data-field="name"></span>
         </div>
 

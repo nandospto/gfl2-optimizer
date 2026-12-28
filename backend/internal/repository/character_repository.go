@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"gfl2-optimizer-backend/internal/model"
 )
 
@@ -18,7 +19,8 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 	const q = `
 		SELECT id, name, rarity, level, remold, element,
 		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
-		FROM character`
+		FROM character
+		ORDER BY rarity DESC, level DESC, name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -26,8 +28,7 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 	}
 	defer rows.Close()
 
-	var characters []*model.Character = make([]*model.Character, 0)
-
+	characters := make([]*model.Character, 0)
 	for rows.Next() {
 		var c model.Character
 		err := rows.Scan(
@@ -39,12 +40,7 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 		}
 		characters = append(characters, &c)
 	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	return characters, nil
+	return characters, rows.Err()
 }
 
 func (r *CharacterRepository) GetByID(ctx context.Context, id int64) (*model.Character, error) {
@@ -66,38 +62,34 @@ func (r *CharacterRepository) GetByID(ctx context.Context, id int64) (*model.Cha
 }
 
 func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model.FullChar, error) {
-	// Inicializa a struct com slices vazios (para retornar [] no JSON em vez de null)
 	full := &model.FullChar{
 		Attachments: make([]model.EquippedAttachment, 0),
 		Keys:        make([]model.CharacterKey, 0),
 	}
 
-	// 1. Busca os dados da personagem
 	const charQuery = `
-		SELECT
-			id, name, rarity, level, remold, element,
-			vertebrae, enhancement, max_keys, weapon_id, weapon_type
+		SELECT id, name, rarity, level, remold, element,
+		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
 		FROM character
-		WHERE id = ?
-	`
+		WHERE id = ?`
+
 	err := r.db.QueryRowContext(ctx, charQuery, id).Scan(
 		&full.Character.ID, &full.Character.Name, &full.Character.Rarity,
 		&full.Character.Level, &full.Character.Remold, &full.Character.Element,
 		&full.Character.Vertebrae, &full.Character.Enhancement, &full.Character.MaxKeys,
-		&full.Character.WeaponID, &full.Character.WeaponType,
+		&full.Character.WeaponID, &full.Character.WeaponType, &full.Character.Owned,
 	)
 	if err != nil {
-		return nil, err // Retorna sql.ErrNoRows se o ID não existir
+		return nil, err
 	}
 
-	// 2. Se houver arma equipada (weapon_id != nil), busca a arma e seus attachments
 	if full.Character.WeaponID != nil {
 		var w model.Weapon
 		const weaponQuery = `
 			SELECT id, name, type, rarity, level, rank
 			FROM weapon
-			WHERE id = ?
-		`
+			WHERE id = ?`
+
 		err = r.db.QueryRowContext(ctx, weaponQuery, *full.Character.WeaponID).Scan(
 			&w.ID, &w.Name, &w.Type, &w.Rarity, &w.Level, &w.Rank,
 		)
@@ -106,18 +98,16 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 		}
 		full.Weapon = &w
 
-		// 2b. Busca os attachments equipados na arma (ordenados por slot)
 		const attQuery = `
-			SELECT
-				wa.slot,
-				a.id, a.type, a.set_name, a.is_calibrated,
-				a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
-				a.attack_boost, a.health_boost, a.defense_boost
+			SELECT wa.slot,
+			       a.id, a.type, a.set_name, a.is_calibrated,
+			       a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
+			       a.attack_boost, a.health_boost, a.defense_boost
 			FROM weapon_attachment wa
 			JOIN attachment a ON a.id = wa.attachment_id
 			WHERE wa.weapon_id = ?
-			ORDER BY wa.slot
-		`
+			ORDER BY wa.slot`
+
 		attRows, err := r.db.QueryContext(ctx, attQuery, w.ID)
 		if err != nil {
 			return nil, err
@@ -142,13 +132,12 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 		}
 	}
 
-	// 3. Busca as keys da personagem
 	const keysQuery = `
 		SELECT id, character_id, name, type, cores_cost, unlocked
 		FROM character_keys
 		WHERE character_id = ?
-		ORDER BY id
-	`
+		ORDER BY id`
+
 	keyRows, err := r.db.QueryContext(ctx, keysQuery, id)
 	if err != nil {
 		return nil, err
@@ -172,23 +161,65 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 	return full, nil
 }
 
-// Update
+func (r *CharacterRepository) Add(ctx context.Context, c *model.Character) (int64, error) {
+	if c == nil {
+		return 0, errors.New("character cannot be nil")
+	}
+
+	const q = `
+		INSERT INTO character (name, rarity, level, remold, element,
+		                       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+
+	res, err := r.db.ExecContext(ctx, q,
+		c.Name, c.Rarity, c.Level, c.Remold, c.Element,
+		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.Owned,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
 func (r *CharacterRepository) Update(ctx context.Context, c *model.Character) error {
 	if c == nil {
-		return nil
+		return errors.New("character cannot be nil")
 	}
 
 	const q = `
 		UPDATE character
 		SET name = ?, rarity = ?, level = ?, remold = ?, element = ?,
-		    vertebrae = ?, enhancement = ?, max_keys = ?, weapon_id = ?, weapon_type = ?
+		    vertebrae = ?, enhancement = ?, max_keys = ?, weapon_id = ?, weapon_type = ?, owned = ?
 		WHERE id = ?`
 
-	_, err := r.db.ExecContext(ctx, q, c.Name, c.Rarity, c.Level, c.Remold, c.Element,
-		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.ID)
-
+	res, err := r.db.ExecContext(ctx, q,
+		c.Name, c.Rarity, c.Level, c.Remold, c.Element,
+		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.Owned, c.ID,
+	)
 	if err != nil {
 		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (r *CharacterRepository) Delete(ctx context.Context, id int64) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM character WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
 	}
 	return nil
 }

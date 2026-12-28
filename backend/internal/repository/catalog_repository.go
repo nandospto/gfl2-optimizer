@@ -5,26 +5,28 @@ import (
 	"database/sql"
 )
 
-type AttachmentCatalog struct {
-	ID     int64  `json:"id"`
+type SetCatalog struct {
 	Name   string `json:"name"`
 	Effect string `json:"effect"`
 }
 
 type WeaponCatalog struct {
-	ID     int64   `json:"id"`
-	Name   string  `json:"name"`
-	Rarity string  `json:"rarity"`
-	Type   string  `json:"type"`
-	Attack float64 `json:"attack"`
+	Name   string `json:"name"`
+	Rarity string `json:"rarity"`
+	Type   string `json:"type"`
+	Attack int64  `json:"attack"`
 }
 
 type CharacterCatalog struct {
-	ID         int64   `json:"id"`
-	Name       string  `json:"name"`
-	Rarity     string  `json:"rarity"`
-	Element    string  `json:"element"`
-	WeaponType float64 `json:"weapon_type"`
+	Name       string `json:"name"`
+	Rarity     string `json:"rarity"`
+	Element    string `json:"element"`
+	WeaponType string `json:"weapon_type"`
+}
+
+type AllowedAttachmentType struct {
+	WeaponType     string `json:"weapon_type"`
+	AttachmentType string `json:"attachment_type"`
 }
 
 type CatalogRepository struct {
@@ -35,11 +37,8 @@ func NewCatalogRepository(db *sql.DB) *CatalogRepository {
 	return &CatalogRepository{db: db}
 }
 
-// Get All Game Attachments Sets
-func (r *CatalogRepository) GetAllSets(ctx context.Context) ([]*AttachmentCatalog, error) {
-	const q = `
-		SELECT id, name, rarity, type
-		FROM set_catalog`
+func (r *CatalogRepository) GetAllSets(ctx context.Context) ([]*SetCatalog, error) {
+	const q = `SELECT name, effect FROM set_catalog ORDER BY name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -47,31 +46,19 @@ func (r *CatalogRepository) GetAllSets(ctx context.Context) ([]*AttachmentCatalo
 	}
 	defer rows.Close()
 
-	var attachments []*AttachmentCatalog = make([]*AttachmentCatalog, 0)
-
+	sets := make([]*SetCatalog, 0)
 	for rows.Next() {
-		var c AttachmentCatalog
-		err := rows.Scan(
-			&c.ID, &c.Name, &c.Effect,
-		)
-		if err != nil {
+		var c SetCatalog
+		if err := rows.Scan(&c.Name, &c.Effect); err != nil {
 			return nil, err
 		}
-		attachments = append(attachments, &c)
+		sets = append(sets, &c)
 	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	return attachments, nil
+	return sets, rows.Err()
 }
 
-// Get All Game Weapons
 func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*WeaponCatalog, error) {
-	const q = `
-		SELECT id, name, rarity, type, attack
-		FROM set_catalog`
+	const q = `SELECT name, rarity, type, attack FROM weapon_catalog ORDER BY rarity DESC, name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -79,31 +66,19 @@ func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*WeaponCata
 	}
 	defer rows.Close()
 
-	var attachments []*WeaponCatalog = make([]*WeaponCatalog, 0)
-
+	weapons := make([]*WeaponCatalog, 0)
 	for rows.Next() {
 		var c WeaponCatalog
-		err := rows.Scan(
-			&c.ID, &c.Name, &c.Rarity, &c.Type, &c.Attack,
-		)
-		if err != nil {
+		if err := rows.Scan(&c.Name, &c.Rarity, &c.Type, &c.Attack); err != nil {
 			return nil, err
 		}
-		attachments = append(attachments, &c)
+		weapons = append(weapons, &c)
 	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	return attachments, nil
+	return weapons, rows.Err()
 }
 
-// Get All Game Characters
 func (r *CatalogRepository) GetAllCharactersCat(ctx context.Context) ([]*CharacterCatalog, error) {
-	const q = `
-		SELECT id, name, rarity, element, weapon_type
-		FROM set_catalog`
+	const q = `SELECT name, rarity, element, weapon_type FROM character_catalog ORDER BY name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -111,22 +86,33 @@ func (r *CatalogRepository) GetAllCharactersCat(ctx context.Context) ([]*Charact
 	}
 	defer rows.Close()
 
-	var attachments []*CharacterCatalog = make([]*CharacterCatalog, 0)
-
+	chars := make([]*CharacterCatalog, 0)
 	for rows.Next() {
 		var c CharacterCatalog
-		err := rows.Scan(
-			&c.ID, &c.Name, &c.Rarity, &c.Element, &c.WeaponType,
-		)
-		if err != nil {
+		if err := rows.Scan(&c.Name, &c.Rarity, &c.Element, &c.WeaponType); err != nil {
 			return nil, err
 		}
-		attachments = append(attachments, &c)
+		chars = append(chars, &c)
 	}
+	return chars, rows.Err()
+}
 
-	if rows.Err() != nil {
-		return nil, rows.Err()
+func (r *CatalogRepository) GetAllowedAttachmentTypes(ctx context.Context) ([]*AllowedAttachmentType, error) {
+	const q = `SELECT weapon_type, attachment_type FROM weapon_allowed_attachment_type ORDER BY weapon_type`
+
+	rows, err := r.db.QueryContext(ctx, q)
+	if err != nil {
+		return nil, err
 	}
+	defer rows.Close()
 
-	return attachments, nil
+	allowed := make([]*AllowedAttachmentType, 0)
+	for rows.Next() {
+		var a AllowedAttachmentType
+		if err := rows.Scan(&a.WeaponType, &a.AttachmentType); err != nil {
+			return nil, err
+		}
+		allowed = append(allowed, &a)
+	}
+	return allowed, rows.Err()
 }

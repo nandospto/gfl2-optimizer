@@ -50,3 +50,15 @@ func (s *CharacterService) GetFullByID(ctx context.Context, id int64) (*model.Fu
 	}
 	return c, nil
 }
+
+func (s *CharacterService) Update(ctx context.Context, char *model.Character) (*model.FullChar, error) {
+	if char == nil {
+		return nil, errors.New("character cannot be nil")
+	}
+
+	if err := s.repo.Update(ctx, char); err != nil {
+		return nil, err
+	}
+
+	return s.repo.GetFullByID(ctx, char.ID)
+}

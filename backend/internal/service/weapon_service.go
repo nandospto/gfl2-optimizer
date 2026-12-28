@@ -16,8 +16,8 @@ func NewWeaponService(repo *repository.WeaponRepository) *WeaponService {
 	return &WeaponService{repo: repo}
 }
 
-func (s *WeaponService) GetAll(ctx context.Context) ([]*model.Weapon, error) {
-	c, err := s.repo.GetAll(ctx)
+func (s *WeaponService) GetFullByID(ctx context.Context, id int64) (*model.FullWeapon, error) {
+	c, err := s.repo.GetFullByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -25,6 +25,10 @@ func (s *WeaponService) GetAll(ctx context.Context) ([]*model.Weapon, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+func (s *WeaponService) GetAll(ctx context.Context) (*model.Weapon, error) {
+	return nil, nil
 }
 
 func (s *WeaponService) GetByID(ctx context.Context, id int64) (*model.Weapon, error) {
@@ -36,4 +40,24 @@ func (s *WeaponService) GetByID(ctx context.Context, id int64) (*model.Weapon, e
 		return nil, err
 	}
 	return c, nil
+}
+
+func (s *WeaponService) Add(ctx context.Context, weapon *model.Weapon) (*model.Weapon, error) {
+	return nil, nil
+}
+
+func (s *WeaponService) Update(ctx context.Context, weapon *model.WeaponUpsertInput) (*model.FullWeapon, error) {
+	if weapon == nil {
+		return nil, errors.New("Weapon cannot be nil")
+	}
+
+	if err := s.repo.Update(ctx, weapon); err != nil {
+		return nil, err
+	}
+
+	return s.repo.GetFullByID(ctx, weapon.ID)
+}
+
+func (s *WeaponService) Delete(ctx context.Context, weapon *model.Weapon) (*model.Weapon, error) {
+	return nil, nil
 }

@@ -8,3 +8,21 @@ type Weapon struct {
 	Type   string `json:"type"`
 	Rank   int    `json:"rank"`
 }
+
+type WeaponSlotInput struct {
+	Slot           int    `json:"slot"`
+	AttachmentID   int64  `json:"attachment_id"`
+	AttachmentType string `json:"attachment_type"`
+}
+
+type WeaponUpsertInput struct {
+	Weapon
+	Attachments []WeaponSlotInput `json:"attachments"`
+}
+
+type FullWeapon struct {
+	Weapon
+	EquippedByID   *int64               `json:"equipped_by_id"`
+	EquippedByName *string              `json:"equipped_by_name"`
+	Attachments    []EquippedAttachment `json:"attachments"`
+}

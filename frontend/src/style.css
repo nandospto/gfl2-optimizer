@@ -63,6 +63,8 @@ dd { margin: 0; }
 [data-element="Omni"]      { --accent: #c98a4b; }
 
 .gfl-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(180deg, #1b2228 0%, #14191e 100%);
   color: #e6ecf0;
   border: 1px solid #2e3840;
@@ -71,6 +73,31 @@ dd { margin: 0; }
   max-width: 640px;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.gfl-card-bg {
+  position: absolute;
+  bottom: -10%;          /* Ancora na parte inferior */
+  right: -40%;       /* Alinha na direita (use 0 para encostar na borda) */
+  top: auto;          /* Garante que não estique até o topo */
+  height: 92%;        /* Ajusta a altura proporcional ao card (ex: 85% a 100%) */
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom right;
+  opacity: 0.25;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.1) 100%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.1) 100%);
+}
+
+/* Mantém todo o conteúdo acima da imagem */
+#detail > *:not(.gfl-card-bg),
+#detail-content > *:not(.gfl-card-bg),
+.gfl-card > *:not(.gfl-card-bg) {
+  position: relative;
+  z-index: 1;
 }
 
 /* Cabeçalho */
@@ -202,20 +229,44 @@ dd { margin: 0; }
 /* Layout geral lado a lado */
 .gfl-layout {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) 1fr;
+  grid-template-columns: minmax(500px, 380px) 1fr;
   gap: 1.5rem;
   align-items: start;
 }
 
 /* Grade de 4 colunas como na captura */
+
+/* daqui */
 .gfl-grid {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0.4rem 0 0; /* Pequeno respiro para a barra de rolagem não colar nos cards */
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
+  max-height: calc(100vh - 6rem); /* Limita à altura da tela descontando o título */
+  overflow-y: auto;               /* Ativa a rolagem vertical só na lista */
+  overscroll-behavior: contain;   /* Evita rolar a página inteira ao chegar no fim */
 }
+
+/* Barra de rolagem discreta combinando com o tema escuro */
+.gfl-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gfl-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gfl-grid::-webkit-scrollbar-thumb {
+  background: #38444e;
+  border-radius: 3px;
+}
+
+.gfl-grid::-webkit-scrollbar-thumb:hover {
+  background: #526270;
+}
+/* aqui */
 
 .gfl-icon {
   width: 14px;
@@ -224,10 +275,15 @@ dd { margin: 0; }
 }
 
 /* Card individual da lista */
+.gfl-portrait{
+  width: 100%;
+  height: auto;
+}
+
 .gfl-slot {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 4.1;
+  aspect-ratio: 3 / 4.5;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -277,7 +333,7 @@ dd { margin: 0; }
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 1.6rem 0.35rem 0.35rem;
+  padding: 0.6rem 0.35rem 0.35rem;
   text-align: center;
 }
 

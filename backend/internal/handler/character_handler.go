@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
 
+	"gfl2-optimizer-backend/internal/model"
 	"gfl2-optimizer-backend/internal/service"
 )
 
@@ -75,7 +77,39 @@ func (h *CharacterHandler) GetFullByID(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(c)
 }
 
-// Post
-func (h *CharacterHandler) AddCharacter(w http.ResponseWriter, r *http.Request) {
+// Update
+func (h *CharacterHandler) Update(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
 
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return
+	}
+
+	var char model.Character
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&char); err != nil {
+		http.Error(w, "JSON inválido: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	char.ID = id
+
+	_, err = h.svc.Update(r.Context(), &char)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Personagem não encontrado", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "Erro ao atualizar personagem: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 }
