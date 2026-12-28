@@ -1,6 +1,28 @@
 import { fetchCharacters, fetchFullChar } from "./services/api";
 import type { Character, FullChar } from "./types/character";
 
+// Carregamento dinâmico do vite para o servidor de assets (portraits e whole)
+const portraitModules = import.meta.glob<{ default: string }>(
+  "./assets/portraits/*.png",
+  { eager: true }
+);
+
+const wholeModules = import.meta.glob<{ default: string }>(
+  "./assets/whole/*.png",
+  { eager: true }
+);
+
+function getPortraitSrc(name: string): string {
+  const file = toAssetFileName(name);
+  return portraitModules[`./assets/portraits/${file}.png`]?.default ?? "";
+}
+
+function getWholeSrc(name: string): string {
+  const file = toAssetFileName(name);
+  return wholeModules[`./assets/whole/${file}.png`]?.default ?? "";
+}
+// Fim do Carregamento dinâmico do vite para o servidor de assets (portraits e whole)
+
 const fullCharCache = new Map<number, FullChar>();
 
 const statusEl = document.getElementById("status") as HTMLParagraphElement;
@@ -40,9 +62,9 @@ function renderCharacters() {
       iconUse.setAttribute("href", `#icon-${char.element}`);
     }
 
-    const portraitEl = clone.querySelector<HTMLImageElement>('[data-field="portrait"]')!;
+    const portraitEl = clone.querySelector<HTMLImageElement>('[data-field="portrait"]');
     if (portraitEl) {
-      portraitEl.src = `./src/assets/portraits/${toAssetFileName(char.name)}.png`;
+      portraitEl.src = getPortraitSrc(char.name);
     }
 
     nameEl.textContent = char.name;
@@ -61,14 +83,9 @@ function showCharacterDetail(data: FullChar) {
   // 1. Aplica o data-element no #detail (ativa o --accent do CSS)
   detailEl.dataset.element = character.element;
 
-  // detailEl.style.setProperty(
-  //   "--bg-whole",
-  //   `url("./src/assets/whole/${toAssetFileName(character.name)}.png")`
-  // );
-
   const detailBgEl = document.getElementById("detail-bg-whole") as HTMLImageElement | null;
   if (detailBgEl) {
-    detailBgEl.src = `./src/assets/whole/${toAssetFileName(character.name)}.png`;
+    detailBgEl.src = getWholeSrc(character.name);
   }
 
 
