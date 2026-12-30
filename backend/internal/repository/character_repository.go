@@ -17,10 +17,12 @@ func NewCharacterRepository(db *sql.DB) *CharacterRepository {
 
 func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, error) {
 	const q = `
-		SELECT id, name, rarity, level, remold, element,
-		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
-		FROM character
-		ORDER BY rarity DESC, level DESC, name`
+		SELECT COALESCE(c.id, 0), cc.name, cc.rarity, COALESCE(c.level, 1), COALESCE(c.remold, 0),
+			cc.element, COALESCE(c.vertebrae, 0), COALESCE(c.enhancement, 0),
+			COALESCE(c.max_keys, 7), c.weapon_id, cc.weapon_type, c.id IS NOT NULL AS owned
+		FROM character_catalog cc
+		LEFT JOIN character c ON c.catalog_id = cc.id
+		ORDER BY owned DESC, cc.rarity DESC, c.level DESC, cc.name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -45,10 +47,11 @@ func (r *CharacterRepository) GetAll(ctx context.Context) ([]*model.Character, e
 
 func (r *CharacterRepository) GetByID(ctx context.Context, id int64) (*model.Character, error) {
 	const q = `
-		SELECT id, name, rarity, level, remold, element,
-		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
-		FROM character
-		WHERE id = ?`
+		SELECT c.id, cc.name, cc.rarity, c.level, c.remold, cc.element,
+			c.vertebrae, c.enhancement, c.max_keys, c.weapon_id, c.weapon_type, 1 AS owned
+		FROM character c
+		JOIN character_catalog cc ON cc.id = c.catalog_id
+		WHERE c.id = ?`
 
 	var c model.Character
 	err := r.db.QueryRowContext(ctx, q, id).Scan(
@@ -68,14 +71,15 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 	}
 
 	const charQuery = `
-		SELECT id, name, rarity, level, remold, element,
-		       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned
-		FROM character
-		WHERE id = ?`
+		SELECT c.id, cc.name, cc.rarity, c.level, c.remold, cc.element,
+			c.vertebrae, c.enhancement, c.max_keys, c.weapon_id, c.weapon_type, 1 AS owned
+		FROM character c
+		JOIN character_catalog cc ON cc.id = c.catalog_id
+		WHERE c.id = ?`
 
 	err := r.db.QueryRowContext(ctx, charQuery, id).Scan(
-		&full.Character.ID, &full.Character.Name, &full.Character.Rarity,
-		&full.Character.Level, &full.Character.Remold, &full.Character.Element,
+		&full.Character.ID,
+		&full.Character.Name, &full.Character.Rarity, &full.Character.Level, &full.Character.Remold, &full.Character.Element,
 		&full.Character.Vertebrae, &full.Character.Enhancement, &full.Character.MaxKeys,
 		&full.Character.WeaponID, &full.Character.WeaponType, &full.Character.Owned,
 	)
@@ -86,9 +90,10 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 	if full.Character.WeaponID != nil {
 		var w model.Weapon
 		const weaponQuery = `
-			SELECT id, name, type, rarity, level, rank
-			FROM weapon
-			WHERE id = ?`
+			SELECT w.id, wc.name, w.weapon_type, wc.rarity, w.level, w.rank
+			FROM weapon w
+			JOIN weapon_catalog wc ON wc.id = w.catalog_id
+			WHERE w.id = ?`
 
 		err = r.db.QueryRowContext(ctx, weaponQuery, *full.Character.WeaponID).Scan(
 			&w.ID, &w.Name, &w.Type, &w.Rarity, &w.Level, &w.Rank,
@@ -99,14 +104,16 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 		full.Weapon = &w
 
 		const attQuery = `
-			SELECT wa.slot,
-			       a.id, a.type, a.set_name, a.is_calibrated,
-			       a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
-			       a.attack_boost, a.health_boost, a.defense_boost
+			SELECT s.slot,
+				a.id, a.type, a.set_name, a.is_calibrated,
+				a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
+				a.attack_boost, a.health_boost, a.defense_boost
 			FROM weapon_attachment wa
 			JOIN attachment a ON a.id = wa.attachment_id
+			JOIN weapon_type_slot s ON s.weapon_type = wa.weapon_type
+								AND s.attachment_type = wa.attachment_type
 			WHERE wa.weapon_id = ?
-			ORDER BY wa.slot`
+			ORDER BY s.slot`
 
 		attRows, err := r.db.QueryContext(ctx, attQuery, w.ID)
 		if err != nil {
@@ -133,10 +140,12 @@ func (r *CharacterRepository) GetFullByID(ctx context.Context, id int64) (*model
 	}
 
 	const keysQuery = `
-		SELECT id, character_id, name, type, cores_cost, unlocked
-		FROM character_keys
-		WHERE character_id = ?
-		ORDER BY id`
+		SELECT k.id, c.id, k.name, k.type, k.cores_cost, ck.key_id IS NOT NULL
+		FROM character c
+		JOIN key_catalog k ON k.character_catalog_id = c.catalog_id
+		LEFT JOIN character_key ck ON ck.character_id = c.id AND ck.key_id = k.id
+		WHERE c.id = ?
+		ORDER BY k.id`
 
 	keyRows, err := r.db.QueryContext(ctx, keysQuery, id)
 	if err != nil {
@@ -167,13 +176,12 @@ func (r *CharacterRepository) Add(ctx context.Context, c *model.Character) (int6
 	}
 
 	const q = `
-		INSERT INTO character (name, rarity, level, remold, element,
-		                       vertebrae, enhancement, max_keys, weapon_id, weapon_type, owned)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		INSERT INTO character (catalog_id, level, remold, vertebrae, enhancement, max_keys, weapon_id, weapon_type)
+		VALUES ((SELECT id FROM character_catalog WHERE name = ?), ?, ?, ?, ?, ?, ?, ?)`
 
 	res, err := r.db.ExecContext(ctx, q,
-		c.Name, c.Rarity, c.Level, c.Remold, c.Element,
-		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.Owned,
+		c.Name, c.Level, c.Remold, c.Vertebrae, c.Enhancement,
+		c.MaxKeys, c.WeaponID, c.WeaponType,
 	)
 	if err != nil {
 		return 0, err
@@ -188,13 +196,13 @@ func (r *CharacterRepository) Update(ctx context.Context, c *model.Character) er
 
 	const q = `
 		UPDATE character
-		SET name = ?, rarity = ?, level = ?, remold = ?, element = ?,
-		    vertebrae = ?, enhancement = ?, max_keys = ?, weapon_id = ?, weapon_type = ?, owned = ?
+		SET level = ?, remold = ?, vertebrae = ?, enhancement = ?,
+		    max_keys = ?, weapon_id = ?, weapon_type = ?
 		WHERE id = ?`
 
 	res, err := r.db.ExecContext(ctx, q,
-		c.Name, c.Rarity, c.Level, c.Remold, c.Element,
-		c.Vertebrae, c.Enhancement, c.MaxKeys, c.WeaponID, c.WeaponType, c.Owned, c.ID,
+		c.Level, c.Remold, c.Vertebrae, c.Enhancement,
+		c.MaxKeys, c.WeaponID, c.WeaponType, c.ID,
 	)
 	if err != nil {
 		return err

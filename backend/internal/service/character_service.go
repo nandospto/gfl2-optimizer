@@ -51,6 +51,19 @@ func (s *CharacterService) GetFullByID(ctx context.Context, id int64) (*model.Fu
 	return c, nil
 }
 
+func (s *CharacterService) Add(ctx context.Context, char *model.Character) (*model.FullChar, error) {
+	if char == nil {
+		return nil, errors.New("character cannot be nil")
+	}
+
+	id, err := s.repo.Add(ctx, char)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.repo.GetFullByID(ctx, id)
+}
+
 func (s *CharacterService) Update(ctx context.Context, char *model.Character) (*model.FullChar, error) {
 	if char == nil {
 		return nil, errors.New("character cannot be nil")

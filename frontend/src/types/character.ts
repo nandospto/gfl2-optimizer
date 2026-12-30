@@ -43,6 +43,7 @@ export interface Character {
   max_keys: 7 | 8;
   weapon_id: number | null;
   weapon_type: WeaponType;
+  owned: number;
 }
 
 export interface Weapon {

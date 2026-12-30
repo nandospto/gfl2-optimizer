@@ -56,8 +56,27 @@ func (h *WeaponHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *WeaponHandler) GetFullByID(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+
+	c, err := h.svc.GetFullByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, service.ErrNotFound) {
+			http.Error(w, "character not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(c)
 }
 func (h *WeaponHandler) Add(w http.ResponseWriter, r *http.Request) {
+
 }
 func (h *WeaponHandler) Update(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
@@ -96,4 +115,5 @@ func (h *WeaponHandler) Update(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(updatedWeapon)
 }
 func (h *WeaponHandler) Delete(w http.ResponseWriter, r *http.Request) {
+
 }

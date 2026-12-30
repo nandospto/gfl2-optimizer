@@ -10,102 +10,173 @@
 </head>
 
 <body>
-  <header>
+  <!-- Barra superior com título e abas -->
+  <header class="topbar">
     <h1>GFL2 Optimizer</h1>
+    <nav class="gfl-tabs" aria-label="Seções">
+      <button type="button" class="gfl-tab" data-tab="characters" aria-selected="true" click="">Characters</button>
+      <button type="button" class="gfl-tab" data-tab="weapons" aria-selected="false" click="">Weapons</button>
+      <button type="button" class="gfl-tab" data-tab="attachments" aria-selected="false" click="">Attachments</button>
+      <button type="button" class="gfl-tab" data-tab="inventory" aria-selected="false" disabled
+        title="Em breve" click="">Inventory</button>
+    </nav>
   </header>
 
-  <main class="gfl-layout">
-    <!-- Lista Lateral em Grade (3 colunas) -->
-    <section class="gfl-roster" aria-label="Personagens">
-      <p id="status" role="status">Carregando personagens…</p>
-      <ul id="character-list" class="gfl-grid"></ul>
-    </section>
+  <button type="button" id="btn-add-character" class="btn btn--primary" title="Adicionar personagem" disabled>+
+    Adicionar</button>
+  <main>
+    <section id="tab-characters" class="gfl-layout" data-panel="characters">
+      <section class="gfl-roster" aria-label="Personagens">
+        <div class="gfl-roster-toolbar">
+          <p id="status" role="status">Carregando personagens…</p>
+        </div>
+        <ul id="character-list" class="gfl-grid"></ul>
+      </section>
 
-    <!-- Painel de Detalhes -->
-    <section id="detail" aria-live="polite">
-      <p id="detail-empty">Escolha uma personagem na lista.</p>
+      <section id="detail" aria-live="polite">
+        <p id="detail-empty">Escolha uma personagem na lista.</p>
 
+        <div id="detail-content" class="gfl-card" hidden>
+          <img id="detail-bg-whole" class="gfl-card-bg" alt="" aria-hidden="true" />
+          <header class="gfl-header">
+            <div class="gfl-title-group">
+              <h2 data-field="name"></h2>
+              <div class="gfl-header-actions">
+                <span class="gfl-rarity" data-field="rarity"></span>
+                <button type="button" id="btn-edit-character" class="btn btn--sm">Editar</button>
+              </div>
+            </div>
+            <div class="gfl-accent-bar"></div>
+          </header>
 
-      <div id="detail-content" class="gfl-card" hidden>
-        <!-- 1. Cabeçalho -->
-        <img id="detail-bg-whole" class="gfl-card-bg" alt="" aria-hidden="true" />
-        <header class="gfl-header">
-          <div class="gfl-title-group">
-            <h2 data-field="name"></h2>
-            <span class="gfl-rarity" data-field="rarity"></span>
+          <div class="gfl-badges">
+            <span class="gfl-badge">
+              <svg class="gfl-icon" aria-hidden="true">
+                <use href="#icon-weapon"></use>
+              </svg>
+              <span data-field="weapon_type"></span>
+            </span>
+            <span class="gfl-badge gfl-badge--element">
+              <svg id="detail-element-icon" class="gfl-icon" aria-hidden="true">
+                <use href="#icon-Physical"></use>
+              </svg>
+              <span data-field="element"></span>
+            </span>
           </div>
-          <div class="gfl-accent-bar"></div>
-        </header>
 
-        <!-- Badges -->
-        <div class="gfl-badges">
-          <span class="gfl-badge">
-            <svg class="gfl-icon" aria-hidden="true">
-              <use href="#icon-weapon"></use>
-            </svg>
-            <span data-field="weapon_type"></span>
-          </span>
-          <span class="gfl-badge gfl-badge--element">
-            <svg id="detail-element-icon" class="gfl-icon" aria-hidden="true">
-              <use href="#icon-Physical"></use>
-            </svg>
-            <span data-field="element"></span>
-          </span>
-        </div>
+          <div class="gfl-progression">
+            <span class="gfl-node gfl-node--gold" title="Vertebrae" data-field="vertebrae"></span>
+            <span class="gfl-node gfl-node--cyan" title="Enhancement" data-field="enhancement"></span>
+            <span class="gfl-level">
+              Lv.<strong data-field="level"></strong><span class="gfl-level-max">/60</span>
+            </span>
+          </div>
 
-        <!-- Linha de Progressão -->
-        <div class="gfl-progression">
-          <span class="gfl-node gfl-node--gold" title="Vertebrae" data-field="vertebrae"></span>
-          <span class="gfl-node gfl-node--cyan" title="Enhancement" data-field="enhancement"></span>
-          <span class="gfl-level">
-            Lv.<strong data-field="level"></strong><span class="gfl-level-max">/60</span>
-          </span>
-          <span class="gfl-remold">Remold <strong data-field="remold"></strong></span>
-        </div>
-
-        <!-- 2. Arma Equipada -->
-        <div class="gfl-section">
           <h3 class="gfl-section-title">Arma Equipada</h3>
-          <div id="detail-weapon" class="gfl-weapon-box"></div>
-        </div>
+          <div class="gfl-weapon-row">
+            <div id="detail-weapon" class="gfl-weapon-card"></div>
+            <div class="gfl-module-card">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2L4 7v10l8 5 8-5V7l-8-5zm0 2.3L18 8v8l-6 3.7L6 16V8l6-3.7z" />
+              </svg>
+              <span class="gfl-module-lv">Lv.<span data-field="remold">0</span></span>
+            </div>
+          </div>
 
-        <!-- 3. Attachments (4 slots) -->
-        <div class="gfl-section">
           <h3 class="gfl-section-title">Attachments</h3>
           <ul id="detail-attachments" class="gfl-attachments-grid"></ul>
-        </div>
-
-        <!-- 4. Neural Helix / Keys -->
-        <div class="gfl-section">
+          
+          <div class="gfl-stats-bar" id="detail-stats-bar"></div>
           <div class="gfl-section-header">
             <h3 class="gfl-section-title">Keys</h3>
-            <span class="gfl-keys-count"><span id="detail-keys-active">0</span>/<span
-                data-field="max_keys"></span></span>
+            <span class="gfl-keys-count"><span id="detail-keys-active">0</span>/<span data-field="max_keys"></span></span>
           </div>
           <ul id="detail-keys" class="gfl-keys-list"></ul>
         </div>
-      </div>
+      </section>
+    </section>
+
+    <section id="tab-weapons" data-panel="weapons" hidden>
+      <p>Lista de armas (em construção).</p>
+    </section>
+    <section id="tab-attachments" data-panel="attachments" hidden>
+      <p>Lista de attachments (em construção).</p>
+    </section>
+    <section id="tab-inventory" data-panel="inventory" hidden>
+      <p>Inventário (rotas ainda comentadas no backend).</p>
     </section>
   </main>
 
-  <!-- Template do Card da Lista (estilo grade GFL2) -->
+  <!-- Modal único para Adicionar / Editar Character -->
+  <dialog id="character-modal">
+    <form id="character-form" method="dialog">
+      <header class="modal-header">
+        <h3 id="character-modal-title">Adicionar Personagem</h3>
+        <button type="button" id="character-modal-close" class="btn btn--sm" aria-label="Fechar">✕</button>
+      </header>
+
+      <div class="form-grid">
+        <label class="form-field form-field--full">
+          <span>Personagem</span>
+          <select name="name" id="char-name-select" required></select>
+        </label>
+
+        <label class="form-field">
+          <span>Level (1–60)</span>
+          <input type="number" name="level" min="1" max="60" value="1" required />
+        </label>
+
+        <label class="form-field">
+          <span>Remold</span>
+          <input type="number" name="remold" min="0" max="60" value="0" required />
+        </label>
+
+        <label class="form-field">
+          <span>Vertebrae</span>
+          <input type="number" name="vertebrae" min="0" max="6" value="0" required />
+        </label>
+
+        <label class="form-field">
+          <span>Enhancement</span>
+          <input type="number" name="enhancement" min="0" max="6" value="0" required />
+        </label>
+
+        <label class="form-field">
+          <span>Max Keys</span>
+          <input type="number" name="max_keys" min="7" max="8" value="7" required />
+        </label>
+
+        <!-- Espaço reservado para Weapon e Attachments quando concluir essas abas -->
+        <label class="form-field form-field--full">
+          <span>Arma equipada (opcional)</span>
+          <select name="weapon_id" id="char-weapon-select">
+            <option value="">Nenhuma</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="character-form-error" class="form-error" hidden></p>
+
+      <footer class="modal-footer">
+        <button type="button" id="character-modal-cancel" class="btn">Cancelar</button>
+        <button type="submit" id="character-modal-submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Template do Card da Lista -->
   <template id="character-item">
     <li>
       <button type="button" class="gfl-slot">
-        <!-- Canto superior esquerdo: ícone do elemento -->
         <span class="gfl-slot-element" aria-hidden="true">
           <svg class="gfl-icon">
             <use href="#icon-Physical"></use>
           </svg>
         </span>
-
-        <!-- Área central (onde entrará a foto futuramente; exibe o nome agora) -->
         <div class="gfl-slot-portrait">
           <img class="gfl-portrait" data-field="portrait" alt="" loading="lazy" />
           <span data-field="name"></span>
         </div>
-
-        <!-- Barra de raridade + Nível no rodapé -->
         <div class="gfl-slot-footer">
           <small data-field="level"></small>
         </div>
@@ -113,46 +184,51 @@
     </li>
   </template>
 
-  <!-- Sprite de Ícones SVG -->
-  <svg hidden>
-    <!-- Burn (Chama) -->
-    <symbol id="icon-Burn" viewBox="0 0 24 24">
-      <path fill="currentColor"
-        d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.5 1 2.5 2.5 2.5s2.5-1 2.5-2.5c0-1.2-.6-2.3-1.2-3.2 2.7 1.3 4.7 4 4.7 7.2 0 4.1-3.4 7.5-7.5 7.5S3.5 18.6 3.5 14.5C3.5 9.5 8 5.5 12 2z" />
-    </symbol>
-    <!-- Freeze (Floco de neve) -->
-    <symbol id="icon-Freeze" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
-    </symbol>
-    <!-- Electric (Raio) -->
-    <symbol id="icon-Electric" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
-    </symbol>
-    <!-- Hydro (Onda / Gota) -->
-    <symbol id="icon-Hydro" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-        d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7M17 4v3h-3M7 20v-3h3" />
-    </symbol>
-    <!-- Corrosion (Bio / Tríade) -->
-    <symbol id="icon-Corrosion" viewBox="0 0 24 24">
-      <circle cx="12" cy="7" r="3" fill="currentColor" />
-      <circle cx="7.5" cy="15.5" r="3" fill="currentColor" />
-      <circle cx="16.5" cy="15.5" r="3" fill="currentColor" />
-      <circle cx="12" cy="12.5" r="1.5" fill="currentColor" />
-    </symbol>
-    <!-- Physical (Hexágono) -->
-    <symbol id="icon-Physical" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-      <circle cx="12" cy="12" r="3" fill="currentColor" />
-    </symbol>
-    <!-- Omni (Estrela) -->
-    <symbol id="icon-Omni" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M12 2l2.6 6.8L22 9.5l-5.5 4.8L18.2 21 12 17.3 5.8 21l1.7-6.7L2 9.5l7.4-.7L12 2z" />
-    </symbol>
-    <!-- Arma genérica -->
+  <svg aria-hidden="true" class="gfl-icon-sprite">
     <symbol id="icon-weapon" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M2 10h15l3-2h2v4h-3l-2 2h-4l-1 4H9l1-4H5l-1 2H2v-6z" />
+      <path d="M4 20 15.5 8.5m-2-2 4-4 4 4-4 4m-9 5 3 3m-8 4 4-4" />
+    </symbol>
+    <symbol id="icon-Burn" viewBox="0 0 24 24">
+      <path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-11-1 3-2 4-3 5-1-2-2-3-3-4 0 4-4 7-4 11a7 7 0 0 0 7 6Z" />
+    </symbol>
+    <symbol id="icon-Freeze" viewBox="0 0 24 24">
+      <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l4-1-1-4m13 9-4 1 1 4M4 14l4 1-1 4m13-9-4-1 1-4" />
+    </symbol>
+    <symbol id="icon-Electric" viewBox="0 0 24 24">
+      <path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z" />
+    </symbol>
+    <symbol id="icon-Physical" viewBox="0 0 24 24">
+      <path d="M12 3 21 12l-9 9-9-9 9-9Z" />
+    </symbol>
+    <symbol id="icon-Corrosion" viewBox="0 0 24 24">
+      <path d="M12 3c-3 4-7 8-7 12a7 7 0 0 0 14 0c0-4-4-8-7-12Z" />
+      <circle cx="9" cy="15" r="1" /><circle cx="14" cy="17" r="1" />
+    </symbol>
+    <symbol id="icon-Hydro" viewBox="0 0 24 24">
+      <path d="M12 3c-3 4-7 8-7 12a7 7 0 0 0 14 0c0-4-4-8-7-12Z" />
+    </symbol>
+    <symbol id="icon-Omni" viewBox="0 0 24 24">
+      <path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z" />
+      <circle cx="12" cy="11" r="2" />
+    </symbol>
+    <symbol id="icon-atk" viewBox="0 0 24 24"><path d="M5 19 19 5m-9 0h9v9" /></symbol>
+    <symbol id="icon-atkb" viewBox="0 0 24 24"><path d="M5 19 19 5m-9 0h9v9M12 16v6m-3-3h6" /></symbol>
+    <symbol id="icon-hp" viewBox="0 0 24 24">
+      <path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z" />
+    </symbol>
+    <symbol id="icon-hpb" viewBox="0 0 24 24">
+      <path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Zm0-11v6m-3-3h6" />
+    </symbol>
+    <symbol id="icon-def" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /></symbol>
+    <symbol id="icon-defb" viewBox="0 0 24 24">
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm0-14v8m-4-4h8" />
+    </symbol>
+    <symbol id="icon-critr" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+    </symbol>
+    <symbol id="icon-critd" viewBox="0 0 24 24">
+      <path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" />
     </symbol>
   </svg>
 

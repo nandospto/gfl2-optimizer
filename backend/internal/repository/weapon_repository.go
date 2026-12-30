@@ -17,11 +17,12 @@ func NewWeaponRepository(db *sql.DB) *WeaponRepository {
 
 func (r *WeaponRepository) GetAll(ctx context.Context) ([]*model.FullWeapon, error) {
 	const q = `
-		SELECT w.id, w.name, w.rarity, w.level, w.type, w.rank,
-		       c.id, c.name
+		SELECT w.id, wc.name, wc.rarity, w.level, w.weapon_type, w.rank, c.id, cc.name
 		FROM weapon w
+		JOIN weapon_catalog wc ON wc.id = w.catalog_id
 		LEFT JOIN character c ON c.weapon_id = w.id
-		ORDER BY w.rarity DESC, w.level DESC, w.id`
+		LEFT JOIN character_catalog cc ON cc.id = c.catalog_id
+		ORDER BY wc.rarity DESC, w.level DESC, w.id`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -48,9 +49,10 @@ func (r *WeaponRepository) GetAll(ctx context.Context) ([]*model.FullWeapon, err
 
 func (r *WeaponRepository) GetByID(ctx context.Context, id int64) (*model.Weapon, error) {
 	const q = `
-		SELECT id, name, rarity, level, type, rank
-		FROM weapon
-		WHERE id = ?`
+		SELECT w.id, wc.name, wc.rarity, w.level, w.weapon_type, w.rank
+		FROM weapon w
+		JOIN weapon_catalog wc ON wc.id = w.catalog_id
+		WHERE w.id = ?`
 
 	var w model.Weapon
 	err := r.db.QueryRowContext(ctx, q, id).Scan(
@@ -68,10 +70,11 @@ func (r *WeaponRepository) GetFullByID(ctx context.Context, id int64) (*model.Fu
 	}
 
 	const q = `
-		SELECT w.id, w.name, w.rarity, w.level, w.type, w.rank,
-		       c.id, c.name
+		SELECT w.id, wc.name, wc.rarity, w.level, w.weapon_type, w.rank, c.id, cc.name
 		FROM weapon w
+		JOIN weapon_catalog wc ON wc.id = w.catalog_id
 		LEFT JOIN character c ON c.weapon_id = w.id
+		LEFT JOIN character_catalog cc ON cc.id = c.catalog_id
 		WHERE w.id = ?`
 
 	err := r.db.QueryRowContext(ctx, q, id).Scan(
@@ -126,8 +129,8 @@ func (r *WeaponRepository) Add(ctx context.Context, input *model.WeaponUpsertInp
 	defer tx.Rollback()
 
 	const insertWeapon = `
-		INSERT INTO weapon (name, rarity, type, level, rank)
-		VALUES (?, ?, ?, ?, ?)`
+		INSERT INTO weapon (catalog_id, weapon_type, level, rank)
+		VALUES ((SELECT id FROM weapon_catalog WHERE name = ?), ?, ?, ?)`
 
 	res, err := tx.ExecContext(ctx, insertWeapon,
 		input.Name, input.Rarity, input.Type, input.Level, input.Rank,
@@ -178,7 +181,7 @@ func (r *WeaponRepository) Update(ctx context.Context, input *model.WeaponUpsert
 
 	const updateWeapon = `
 		UPDATE weapon
-		SET name = ?, rarity = ?, type = ?, level = ?, rank = ?
+		SET catalog_id = (SELECT id FROM weapon_catalog WHERE name = ?), weapon_type = ?, level = ?, rank = ?
 		WHERE id = ?`
 
 	res, err := tx.ExecContext(ctx, updateWeapon,
@@ -197,7 +200,7 @@ func (r *WeaponRepository) Update(ctx context.Context, input *model.WeaponUpsert
 	}
 
 	const insertSlot = `
-		INSERT INTO weapon_attachment (weapon_id, slot, attachment_id, attachment_type)
+		INSERT INTO weapon_attachment (weapon_id, weapon_type, attachment_id, attachment_type)
 		VALUES (?, ?, ?, ?)`
 
 	for _, slot := range input.Attachments {

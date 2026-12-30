@@ -27,8 +27,15 @@ func (s *WeaponService) GetFullByID(ctx context.Context, id int64) (*model.FullW
 	return c, nil
 }
 
-func (s *WeaponService) GetAll(ctx context.Context) (*model.Weapon, error) {
-	return nil, nil
+func (s *WeaponService) GetAll(ctx context.Context) ([]*model.FullWeapon, error) {
+	c, err := s.repo.GetAll(ctx)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return c, nil
 }
 
 func (s *WeaponService) GetByID(ctx context.Context, id int64) (*model.Weapon, error) {

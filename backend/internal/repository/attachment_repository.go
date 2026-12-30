@@ -24,11 +24,12 @@ func NewAttachmentRepository(db *sql.DB) *AttachmentRepository {
 func (r *AttachmentRepository) GetAll(ctx context.Context) ([]*AttachmentWithOwner, error) {
 	const q = `
 		SELECT a.id, a.type, a.set_name, a.is_calibrated, a.attack, a.health, a.defense,
-		       a.crit_rate, a.crit_dmg, a.attack_boost, a.health_boost, a.defense_boost,
-		       w.id, w.name
+			a.crit_rate, a.crit_dmg, a.attack_boost, a.health_boost, a.defense_boost,
+			w.id, wc.name
 		FROM attachment a
 		LEFT JOIN weapon_attachment wa ON wa.attachment_id = a.id
 		LEFT JOIN weapon w ON w.id = wa.weapon_id
+		LEFT JOIN weapon_catalog wc ON wc.id = w.catalog_id
 		ORDER BY a.id`
 
 	rows, err := r.db.QueryContext(ctx, q)

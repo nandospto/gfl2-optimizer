@@ -54,8 +54,11 @@ func (h *AttachmentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AttachmentHandler) Add(w http.ResponseWriter, r *http.Request) {
+
 }
 func (h *AttachmentHandler) Update(w http.ResponseWriter, r *http.Request) {
+
 }
 func (h *AttachmentHandler) Delete(w http.ResponseWriter, r *http.Request) {
+
 }

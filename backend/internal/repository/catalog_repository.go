@@ -58,7 +58,7 @@ func (r *CatalogRepository) GetAllSets(ctx context.Context) ([]*SetCatalog, erro
 }
 
 func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*WeaponCatalog, error) {
-	const q = `SELECT name, rarity, type, attack FROM weapon_catalog ORDER BY rarity DESC, name`
+	const q = `SELECT name, rarity, weapon_type, COALESCE(attack, 0) FROM weapon_catalog ORDER BY rarity DESC, name`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -98,7 +98,7 @@ func (r *CatalogRepository) GetAllCharactersCat(ctx context.Context) ([]*Charact
 }
 
 func (r *CatalogRepository) GetAllowedAttachmentTypes(ctx context.Context) ([]*AllowedAttachmentType, error) {
-	const q = `SELECT weapon_type, attachment_type FROM weapon_allowed_attachment_type ORDER BY weapon_type`
+	const q = `SELECT weapon_type, attachment_type FROM weapon_type_slot ORDER BY weapon_type, slot`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {

@@ -77,6 +77,29 @@ func (h *CharacterHandler) GetFullByID(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(c)
 }
 
+func (h *CharacterHandler) Add(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	var char model.Character
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&char); err != nil {
+		http.Error(w, "JSON inválido: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	created, err := h.svc.Add(r.Context(), &char)
+	if err != nil {
+		http.Error(w, "Erro ao adicionar personagem: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(created)
+}
+
 // Update
 func (h *CharacterHandler) Update(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()

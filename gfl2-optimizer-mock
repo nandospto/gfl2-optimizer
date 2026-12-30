@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>GFL2 Optimizer — Mock Preview</title>
+  <style>
+    [hidden] { display: none !important; }
+
+    :root {
+      color-scheme: dark;
+      --bg: #151b23;
+      --surface: #1e2631;
+      --text: #e6ebf1;
+      --muted: #9aa7b8;
+      --line: #303b4a;
+      --accent: #6b7787;
+      --gold: #e5a922;
+      --orange: #e86f2c;
+      --purple: #8b5cc2;
+      --cyan: #6ab4d4;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 1180px;
+      padding: 1rem 1.25rem 2rem;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0.75rem;
+    }
+    .topbar h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+    .topbar-badge {
+      font-size: 0.75rem;
+      color: var(--gold);
+      border: 1px solid rgba(229, 169, 34, 0.45);
+      background: rgba(229, 169, 34, 0.1);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Cores por elemento */
+    [data-element="Burn"]      { --accent: #d9542b; }
+    [data-element="Freeze"]    { --accent: #3aa6c9; }
+    [data-element="Electric"]  { --accent: #b9930f; }
+    [data-element="Physical"]  { --accent: #8a8f98; }
+    [data-element="Corrosion"] { --accent: #8b5cc2; }
+    [data-element="Hydro"]     { --accent: #2f6fd1; }
+    [data-element="Omni"]      { --accent: #c98a4b; }
+
+    .gfl-layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    /* Grade lateral de 4 colunas */
+    .gfl-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0 0.35rem 0 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      max-height: calc(100vh - 6.5rem);
+      overflow-y: auto;
+    }
+    .gfl-grid::-webkit-scrollbar { width: 6px; }
+    .gfl-grid::-webkit-scrollbar-thumb { background: #38444e; border-radius: 3px; }
+
+    .gfl-slot {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4.2;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #3c434a 0%, #272d33 70%, #171c20 100%);
+      border: 2px solid #2c353d;
+      border-radius: 4px;
+      color: #f0f4f7;
+      font: inherit;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .gfl-slot:hover { border-color: #6b7985; }
+    .gfl-slot[aria-current="true"] {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 1px var(--orange);
+    }
+
+    .gfl-slot-element {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 25, 30, 0.85);
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      color: var(--accent);
+    }
+
+    .gfl-slot-portrait {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem 0.3rem 0.3rem;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .gfl-slot-footer {
+      width: 100%;
+      background: #14181c;
+      border-top: 3px solid #d49b27;
+      padding: 0.2rem 0;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .gfl-slot[data-rarity="4"] .gfl-slot-footer,
+    .gfl-slot[data-rarity="SR"] .gfl-slot-footer {
+      border-top-color: var(--purple);
+    }
+
+    /* Card de detalhes */
+    .gfl-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1b2228 0%, #14191e 100%);
+      color: #e6ecf0;
+      border: 1px solid #2e3840;
+      border-radius: 6px;
+      padding: 1.25rem;
+      max-width: 660px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .gfl-title-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .gfl-header h2 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f4f7f9;
+    }
+    .gfl-rarity { font-size: 0.9rem; font-weight: 700; color: var(--gold); }
+    .gfl-rarity::after { content: "★"; }
+    .gfl-accent-bar {
+      width: 36px;
+      height: 4px;
+      background-color: var(--gold);
+      margin: 0.5rem 0 0.85rem;
+      border-radius: 1px;
+    }
+
+    .gfl-badges { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .gfl-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background-color: #222a30;
+      border: 1px solid #38444e;
+      border-radius: 4px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cfd8df;
+    }
+    .gfl-badge--element {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: color-mix(in srgb, var(--accent) 22%, #222a30);
+    }
+
+    .gfl-progression {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 0;
+      border-top: 1px solid #28323a;
+      border-bottom: 1px solid #28323a;
+      margin-bottom: 0.85rem;
+    }
+    .gfl-node {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: #14191e;
+    }
+    .gfl-node--gold { border: 2px solid #d4b16a; color: #f3dfb3; }
+    .gfl-node--cyan { border: 2px solid var(--cyan); color: #bfe6f7; }
+    .gfl-level { font-size: 1.2rem; font-weight: 700; margin-left: 0.25rem; }
+    .gfl-level-max { font-size: 0.9rem; color: #8b98a3; font-weight: 500; }
+    .gfl-remold { margin-left: auto; font-size: 0.85rem; color: #9aa7b8; }
+    .gfl-remold strong { color: #e6ecf0; }
+
+    /* Barra horizontal de 5 stats (igual à imagem) */
+    .gfl-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: #1b2229;
+      border: 1px solid #2c3740;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .gfl-stat-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55rem 0.25rem;
+      position: relative;
+    }
+    .gfl-stat-cell:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 22%;
+      height: 56%;
+      width: 1px;
+      background: #303c46;
+    }
+    .gfl-stat-cell svg { width: 18px; height: 18px; color: #cfd8df; margin-bottom: 0.2rem; }
+    .gfl-stat-cell strong { font-size: 1rem; font-weight: 700; color: #f4f7f9; }
+    .gfl-stat-cell span { font-size: 0.65rem; color: #8b98a3; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* Seção Arma + Módulo lado a lado */
+    .gfl-section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #8b98a3;
+      margin: 0 0 0.45rem;
+    }
+    .gfl-weapon-row {
+      display: grid;
+      grid-template-columns: 1fr 112px;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    .gfl-weapon-card {
+      position: relative;
+      background: linear-gradient(135deg, #252f37 0%, #171c21 100%);
+      border: 1px solid #323e48;
+      border-bottom: 4px solid var(--gold);
+      border-radius: 4px;
+      padding: 0.7rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 92px;
+    }
+    .gfl-weapon-card[data-rarity="4"] { border-bottom-color: var(--purple); }
+    .gfl-weapon-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .gfl-weapon-rank {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      background: rgba(15, 20, 24, 0.85);
+      border: 1px solid #6b7985;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .gfl-weapon-name { font-size: 0.95rem; font-weight: 700; color: #f0f4f7; }
+    .gfl-weapon-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 0.75rem;
+    }
+    .gfl-weapon-lv { font-size: 1rem; font-weight: 700; }
+    .gfl-pips { display: flex; gap: 3px; }
+    .gfl-pip { width: 7px; height: 7px; border-radius: 1px; background: var(--gold); }
+    .gfl-pip--purple { background: var(--purple); }
+
+    .gfl-module-card {
+      background: linear-gradient(180deg, #212a32 0%, #151a1f 100%);
+      border: 1px solid #323e48;
+      border-radius: 4px;
+      padding: 0.55rem 0.45rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .gfl-module-card svg { width: 26px; height: 26px; color: #cfd8df; margin-top: 0.2rem; }
+    .gfl-module-lv { font-size: 0.85rem; font-weight: 700; }
+
+    /* 4 slots de attachments */
+    .gfl-attachments-grid {
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.55rem;
+    }
+    .gfl-att-slot {
+      width: 100%;
+      background: #10a4c7;
+      background: linear-gradient(180deg, #1b95b5 0%, #136e88 100%);
+      border: 2px solid #23b9de;
+      border-radius: 4px;
+      color: #f4fbfe;
+      padding: 0.55rem 0.35rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+      min-height: 78px;
+      font: inherit;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .gfl-att-slot:hover { transform: translateY(-1px); border-color: #8ae8ff; }
+    .gfl-att-slot--empty {
+      background: #1c242b;
+      border: 2px dashed #38444e;
+      color: #7c8a96;
+    }
+    .gfl-att-type { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+    .gfl-att-set { font-size: 0.68rem; opacity: 0.9; text-align: center; line-height: 1.15; }
+    .gfl-att-cal {
+      font-size: 0.62rem;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    /* Keys */
+    .gfl-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+    .gfl-keys-count { font-size: 0.8rem; color: var(--gold); font-weight: 700; }
+    .gfl-keys-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.35rem;
+    }
+    .gfl-key-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1b2228;
+      border: 1px solid #2b353e;
+      border-radius: 4px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    .gfl-key-item--locked { opacity: 0.5; }
+    .gfl-key-meta { font-size: 0.72rem; color: #8b98a3; }
+
+    /* Modal simples de inspeção/edição de attachment */
+    dialog {
+      background: #1b2228;
+      color: #e6ecf0;
+      border: 1px solid #3c4a56;
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      width: min(400px, 92vw);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+    dialog h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+    .att-stats-dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 1rem;
+      margin: 0 0 1rem;
+      font-size: 0.86rem;
+    }
+    .att-stats-dl dt { color: #8b98a3; }
+    .att-stats-dl dd { margin: 0; font-weight: 600; text-align: right; }
+    .btn {
+      background: #2b3640;
+      color: #f0f4f7;
+      border: 1px solid #445361;
+      border-radius: 4px;
+      padding: 0.4rem 0.85rem;
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: #36434f; }
+
+    .gfl-icon { width: 14px; height: 14px; display: block; }
+
+    @media (max-width: 780px) {
+      .gfl-layout { grid-template-columns: 1fr; }
+      .gfl-grid { max-height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>GFL2 Optimizer</h1>
+    <span class="topbar-badge">Mock FullChar</span>
+  </header>
+
+  <main class="gfl-layout">
+    <section aria-label="Personagens">
+      <ul id="character-list" class="gfl-grid"></ul>
+    </section>
+
+    <section id="detail" aria-live="polite">
+      <div id="detail-content" class="gfl-card" hidden>
+        <header class="gfl-header">
+          <div class="gfl-title-group">
+            <h2 data-field="name"></h2>
+            <span class="gfl-rarity" data-field="rarity"></span>
+          </div>
+          <div class="gfl-accent-bar"></div>
+        </header>
+
+        <div class="gfl-badges">
+          <span class="gfl-badge">
+            <svg class="gfl-icon"><use href="#icon-weapon"></use></svg>
+            <span data-field="weapon_type"></span>
+          </span>
+          <span class="gfl-badge gfl-badge--element">
+            <svg id="detail-element-icon" class="gfl-icon"><use href="#icon-Physical"></use></svg>
+            <span data-field="element"></span>
+          </span>
+        </div>
+
+        <div class="gfl-progression">
+          <span class="gfl-node gfl-node--gold" title="Vertebrae" data-field="vertebrae"></span>
+          <span class="gfl-node gfl-node--cyan" title="Enhancement" data-field="enhancement"></span>
+          <span class="gfl-level">Lv.<strong data-field="level"></strong><span class="gfl-level-max">/60</span></span>
+          <span class="gfl-remold">Remold <strong data-field="remold"></strong></span>
+        </div>
+
+        <div class="gfl-stats-bar" id="detail-stats-bar"></div>
+
+        <h3 class="gfl-section-title">Arma Equipada</h3>
+        <div class="gfl-weapon-row">
+          <div id="detail-weapon" class="gfl-weapon-card"></div>
+          <div class="gfl-module-card">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5zm0 2.3L18 8v8l-6 3.7L6 16V8l6-3.7z"/></svg>
+            <span class="gfl-module-lv">Lv.20</span>
+            <div class="gfl-pips">
+              <span class="gfl-pip"></span><span class="gfl-pip gfl-pip--purple"></span>
+              <span class="gfl-pip"></span><span class="gfl-pip gfl-pip--purple"></span>
+              <span class="gfl-pip"></span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="gfl-section-title">Attachments</h3>
+        <ul id="detail-attachments" class="gfl-attachments-grid"></ul>
+
+        <div class="gfl-section-header">
+          <h3 class="gfl-section-title" style="margin:0;">Keys</h3>
+          <span class="gfl-keys-count"><span id="detail-keys-active">0</span>/<span data-field="max_keys"></span></span>
+        </div>
+        <ul id="detail-keys" class="gfl-keys-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="att-dialog">
+    <h3 id="att-dialog-title">Attachment</h3>
+    <dl id="att-dialog-stats" class="att-stats-dl"></dl>
+    <div style="text-align:right;">
+      <button type="button" class="btn" id="att-dialog-close">Fechar</button>
+    </div>
+  </dialog>
+
+  <svg hidden>
+    <symbol id="icon-Burn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.5 1 2.5 2.5 2.5s2.5-1 2.5-2.5c0-1.2-.6-2.3-1.2-3.2 2.7 1.3 4.7 4 4.7 7.2 0 4.1-3.4 7.5-7.5 7.5S3.5 18.6 3.5 14.5C3.5 9.5 8 5.5 12 2z"/></symbol>
+    <symbol id="icon-Freeze" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></symbol>
+    <symbol id="icon-Electric" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    <symbol id="icon-Hydro" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7M17 4v3h-3M7 20v-3h3"/></symbol>
+    <symbol id="icon-Corrosion" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3" fill="currentColor"/><circle cx="7.5" cy="15.5" r="3" fill="currentColor"/><circle cx="16.5" cy="15.5" r="3" fill="currentColor"/><circle cx="12" cy="12.5" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="icon-Physical" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="icon-Omni" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.6 6.8L22 9.5l-5.5 4.8L18.2 21 12 17.3 5.8 21l1.7-6.7L2 9.5l7.4-.7L12 2z"/></symbol>
+    <symbol id="icon-weapon" viewBox="0 0 24 24"><path fill="currentColor" d="M2 10h15l3-2h2v4h-3l-2 2h-4l-1 4H9l1-4H5l-1 2H2v-6z"/></symbol>
+    <symbol id="icon-atk" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.2 6.8L21 9l-5 4.2 1.8 6.8L12 16.5 6.2 20 8 13.2 3 9l6.8-.2L12 2z"/></symbol>
+    <symbol id="icon-hp" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7-4.5-9.5-9C.5 8.5 2.8 5 6.5 5c2.2 0 3.7 1.2 5.5 3 1.8-1.8 3.3-3 5.5-3 3.7 0 6 3.5 4 7-2.5 4.5-9.5 9-9.5 9z"/></symbol>
+    <symbol id="icon-def" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l8 4v6c0 5.2-3.4 9.7-8 11-4.6-1.3-8-5.8-8-11V6l8-4z"/></symbol>
+    <symbol id="icon-crit" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2 4 4-1-1 4 4 2-4 2 1 4-4-1-2 4-2-4-4 1 1-4-4-2 4-2-1-4 4 1 2-4z"/></symbol>
+    <symbol id="icon-stab" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3l7 3.5v5.5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6.5L12 3z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M9 12l2 2 4-4"/></symbol>
+  </svg>
+
+  <script>
+    // Dados mockados seguindo as structs de character_repository.go (model.FullChar)
+    const MOCK_FULL_CHARS = [
+      {
+        character: {
+          id: 1, name: "Harpsy", rarity: 4, level: 60, remold: 0,
+          element: "Burn", vertebrae: 0, enhancement: 0, max_keys: 3,
+          weapon_id: 101, weapon_type: "Submachine Gun", owned: true
+        },
+        stats_preview: { attack: 3046, health: 3855, defense: 1145, crit_dmg: "158%", stability: 9 },
+        weapon: { id: 101, name: "Vector-EX", type: "Submachine Gun", rarity: 5, level: 60, rank: 1 },
+        attachments: [
+          { slot: 1, id: 11, type: "Muzzle", set_name: "Burn Boost", is_calibrated: true, attack: 68, health: 0, defense: 0, crit_rate: 8.5, crit_dmg: 12.0, attack_boost: 3.5, health_boost: 0, defense_boost: 0 },
+          { slot: 2, id: 12, type: "Optic", set_name: "Burn Boost", is_calibrated: true, attack: 45, health: 120, defense: 0, crit_rate: 6.0, crit_dmg: 0, attack_boost: 4.0, health_boost: 0, defense_boost: 0 },
+          { slot: 3, id: 13, type: "Grip", set_name: "Burn Boost", is_calibrated: false, attack: 52, health: 0, defense: 35, crit_rate: 0, crit_dmg: 10.5, attack_boost: 2.5, health_boost: 0, defense_boost: 0 },
+          { slot: 4, id: 14, type: "Magazine", set_name: "Burn Boost", is_calibrated: false, attack: 41, health: 95, defense: 0, crit_rate: 5.0, crit_dmg: 8.0, attack_boost: 0, health_boost: 0, defense_boost: 0 }
+        ],
+        keys: [
+          { id: 1, character_id: 1, name: "Pyro Resonance", type: "Fixed", cores_cost: 1, unlocked: true },
+          { id: 2, character_id: 1, name: "Rapid Reload", type: "Fixed", cores_cost: 2, unlocked: true },
+          { id: 3, character_id: 1, name: "Overheat Protocol", type: "Common", cores_cost: 3, unlocked: false }
+        ]
+      },
+      {
+        character: {
+          id: 2, name: "Tololo", rarity: 5, level: 60, remold: 2,
+          element: "Hydro", vertebrae: 2, enhancement: 3, max_keys: 3,
+          weapon_id: 102, weapon_type: "Assault Rifle", owned: true
+        },
+        stats_preview: { attack: 3520, health: 4210, defense: 1280, crit_dmg: "172%", stability: 12 },
+        weapon: { id: 102, name: "Planeta", type: "Assault Rifle", rarity: 5, level: 60, rank: 2 },
+        attachments: [
+          { slot: 1, id: 21, type: "Muzzle", set_name: "Hydro Surge", is_calibrated: true, attack: 75, health: 0, defense: 0, crit_rate: 9.0, crit_dmg: 14.0, attack_boost: 4.5, health_boost: 0, defense_boost: 0 },
+          { slot: 2, id: 22, type: "Optic", set_name: "Hydro Surge", is_calibrated: true, attack: 60, health: 0, defense: 0, crit_rate: 7.5, crit_dmg: 9.0, attack_boost: 3.0, health_boost: 0, defense_boost: 0 },
+          { slot: 3, id: 23, type: "Grip", set_name: "Hydro Surge", is_calibrated: true, attack: 55, health: 140, defense: 0, crit_rate: 0, crit_dmg: 11.0, attack_boost: 3.5, health_boost: 0, defense_boost: 0 }
+        ],
+        keys: [
+          { id: 4, character_id: 2, name: "Tidal Momentum", type: "Fixed", cores_cost: 1, unlocked: true },
+          { id: 5, character_id: 2, name: "Starlight Pulse", type: "Fixed", cores_cost: 2, unlocked: true },
+          { id: 6, character_id: 2, name: "Phase Shift", type: "Common", cores_cost: 3, unlocked: true }
+        ]
+      },
+      {
+        character: {
+          id: 3, name: "Makiatto", rarity: 5, level: 55, remold: 1,
+          element: "Freeze", vertebrae: 1, enhancement: 1, max_keys: 3,
+          weapon_id: 103, weapon_type: "Sniper Rifle", owned: true
+        },
+        stats_preview: { attack: 3380, health: 3690, defense: 1090, crit_dmg: "190%", stability: 10 },
+        weapon: { id: 103, name: "Bittersweet Caramel", type: "Sniper Rifle", rarity: 5, level: 55, rank: 1 },
+        attachments: [
+          { slot: 1, id: 31, type: "Muzzle", set_name: "Ice Strike", is_calibrated: true, attack: 80, health: 0, defense: 0, crit_rate: 10.0, crit_dmg: 15.0, attack_boost: 4.0, health_boost: 0, defense_boost: 0 }
+        ],
+        keys: [
+          { id: 7, character_id: 3, name: "Frost Lock", type: "Fixed", cores_cost: 1, unlocked: true }
+        ]
+      }
+    ];
+
+    const listEl = document.getElementById("character-list");
+    const detailContent = document.getElementById("detail-content");
+    const dialog = document.getElementById("att-dialog");
+    const dialogTitle = document.getElementById("att-dialog-title");
+    const dialogStats = document.getElementById("att-dialog-stats");
+    document.getElementById("att-dialog-close").addEventListener("click", () => dialog.close());
+
+    function renderList(selectedId) {
+      listEl.innerHTML = "";
+      for (const item of MOCK_FULL_CHARS) {
+        const c = item.character;
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gfl-slot";
+        btn.dataset.element = c.element;
+        btn.dataset.rarity = String(c.rarity);
+        if (c.id === selectedId) btn.setAttribute("aria-current", "true");
+        btn.innerHTML = `
+          <span class="gfl-slot-element" aria-hidden="true">
+            <svg class="gfl-icon"><use href="#icon-${c.element}"></use></svg>
+          </span>
+          <div class="gfl-slot-portrait"><span>${c.name}</span></div>
+          <div class="gfl-slot-footer"><small>Lv.${c.level}</small></div>
+        `;
+        btn.addEventListener("click", () => {
+          renderList(c.id);
+          renderDetail(item);
+        });
+        li.appendChild(btn);
+        listEl.appendChild(li);
+      }
+    }
+
+    function openAttachmentDialog(att) {
+      dialogTitle.textContent = `${att.type} — ${att.set_name}`;
+      const rows = [
+        ["Calibrado", att.is_calibrated ? "Sim" : "Não"],
+        ["Attack", att.attack],
+        ["Health", att.health],
+        ["Defense", att.defense],
+        ["Crit Rate", `${att.crit_rate}%`],
+        ["Crit Damage", `${att.crit_dmg}%`],
+        ["Attack Boost", `${att.attack_boost}%`],
+        ["Health Boost", `${att.health_boost}%`],
+        ["Defense Boost", `${att.defense_boost}%`]
+      ];
+      dialogStats.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+      dialog.showModal();
+    }
+
+    function renderDetail(full) {
+      const c = full.character;
+      detailContent.hidden = false;
+      detailContent.dataset.element = c.element;
+      detailContent.querySelector('[data-field="name"]').textContent = c.name;
+      detailContent.querySelector('[data-field="rarity"]').textContent = c.rarity;
+      detailContent.querySelector('[data-field="weapon_type"]').textContent = c.weapon_type;
+      detailContent.querySelector('[data-field="element"]').textContent = c.element;
+      detailContent.querySelector('[data-field="vertebrae"]').textContent = c.vertebrae;
+      detailContent.querySelector('[data-field="enhancement"]').textContent = c.enhancement;
+      detailContent.querySelector('[data-field="level"]').textContent = c.level;
+      detailContent.querySelector('[data-field="remold"]').textContent = c.remold;
+      detailContent.querySelector('[data-field="max_keys"]').textContent = c.max_keys;
+      document.getElementById("detail-element-icon").innerHTML = `<use href="#icon-${c.element}"></use>`;
+
+      const s = full.stats_preview;
+      document.getElementById("detail-stats-bar").innerHTML = [
+        ["atk", s.attack, "ATK"],
+        ["hp", s.health, "HP"],
+        ["def", s.defense, "DEF"],
+        ["crit", s.crit_dmg, "CRIT"],
+        ["stab", s.stability, "STAB"]
+      ].map(([icon, val, label]) => `
+        <div class="gfl-stat-cell">
+          <svg><use href="#icon-${icon}"></use></svg>
+          <strong>${val}</strong>
+          <span>${label}</span>
+        </div>
+      `).join("");
+
+      const w = full.weapon;
+      const weaponEl = document.getElementById("detail-weapon");
+      weaponEl.dataset.rarity = String(w.rarity);
+      weaponEl.innerHTML = `
+        <div class="gfl-weapon-top">
+          <span class="gfl-weapon-rank">${w.rank}</span>
+          <span class="gfl-weapon-name">${w.name}</span>
+        </div>
+        <div class="gfl-weapon-bottom">
+          <span class="gfl-weapon-lv">Lv. ${w.level}</span>
+          <div class="gfl-pips">
+            ${Array.from({ length: w.rarity }, () => '<span class="gfl-pip"></span>').join("")}
+          </div>
+        </div>
+      `;
+
+      const attList = document.getElementById("detail-attachments");
+      attList.innerHTML = "";
+      for (let slot = 1; slot <= 4; slot++) {
+        const att = full.attachments.find(a => a.slot === slot);
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (att) {
+          btn.className = "gfl-att-slot";
+          btn.innerHTML = `
+            <span class="gfl-att-type">${att.type}</span>
+            <span class="gfl-att-set">${att.set_name}</span>
+            <span class="gfl-att-cal">${att.is_calibrated ? "Calibrado" : "Normal"}</span>
+          `;
+          btn.addEventListener("click", () => openAttachmentDialog(att));
+        } else {
+          btn.className = "gfl-att-slot gfl-att-slot--empty";
+          btn.innerHTML = `<span class="gfl-att-type">Slot ${slot}</span><span class="gfl-att-set">Vazio</span>`;
+        }
+        li.appendChild(btn);
+        attList.appendChild(li);
+      }
+
+      const activeKeys = full.keys.filter(k => k.unlocked).length;
+      document.getElementById("detail-keys-active").textContent = activeKeys;
+      document.getElementById("detail-keys").innerHTML = full.keys.map(k => `
+        <li class="gfl-key-item ${k.unlocked ? "" : "gfl-key-item--locked"}">
+          <span>${k.name}</span>
+          <span class="gfl-key-meta">${k.type} • ${k.cores_cost} core(s)</span>
+        </li>
+      `).join("");
+    }
+
+    renderList(MOCK_FULL_CHARS[0].character.id);
+    renderDetail(MOCK_FULL_CHARS[0]);
+  </script>
+</body>
+</html>
