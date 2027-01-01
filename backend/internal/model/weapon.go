@@ -26,3 +26,18 @@ type FullWeapon struct {
 	EquippedByName *string              `json:"equipped_by_name"`
 	Attachments    []EquippedAttachment `json:"attachments"`
 }
+
+type WeaponCatalog struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Rarity string `json:"rarity"`
+	Type   string `json:"type"`
+	Attack int    `json:"attack"`
+}
+
+type WeaponCreateInput struct {
+	Name        string            `json:"name"`
+	Level       int               `json:"level"`
+	Rank        int               `json:"rank"`
+	Attachments []WeaponSlotInput `json:"attachments,omitempty"`
+}

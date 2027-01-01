@@ -1,15 +1,16 @@
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 // Import para os tipos de dados do personagem
 import type { SavedInfo } from "./ui/characterModal.ts";
+import type { SavedInfo2 } from "./ui/weaponModals.ts";
 
 // Import para as variáveis de estado e funções auxiliares
 import { state } from "./state.ts";
-import { fetchCharacters, fetchFullChar, fetchWeapons } from "./services/api";
+import { fetchCharacters, fetchFullChar, fetchWeapons, fetchFullWeapon, fetchWeaponsCatalog } from "./services/api";
 import { clearDetail, renderStats, showCharacterDetail, } from "./ui/detail.ts";
-import { initRoster, renderCharacters, showStatus } from "./ui/roster.ts";
+import { initRoster, renderCharacters, renderWeapons, showStatus } from "./ui/roster.ts";
 import { initModal, openCreateModal, openEditModal } from "./ui/characterModal.ts";
 import { openCreateAttachmentModal } from "./ui/attachmentsModals.ts";
-import { openCreateWeaponModal } from "./ui/weaponModals.ts";
+import { openCreateWeaponModal, initModal2, openEditWeaponModal } from "./ui/weaponModals.ts";
 import { initTabs, setActiveTab } from "./ui/tabs.ts";
 
 // Função que seleciona um personagem pelo ID
@@ -47,10 +48,12 @@ async function selectCharacter(id: number) {
 
 // Função que recebe as informações de edição e criação e atualiza a tela
 // quando um personagem é salvo, seja em modo de criação ou edição
-async function reload({ mode, id, name }: SavedInfo) {
+async function reload({ mode, id, name, transferredFromId }: SavedInfo) {
   try {
     // Faz o fetch novamente no reload
     state.characters = await fetchCharacters();
+    await loadWeapons();
+    renderWeapons();
 
     // Separa em saved o personagem com a tag owned = 1
     // e que tenham o mesmo id ou nome do personagem salvo,
@@ -63,6 +66,7 @@ async function reload({ mode, id, name }: SavedInfo) {
     // Deleta o personagem do cache para forçar
     // o fetch na próxima vez que ele for selecionado
     state.fullCharCache.delete(saved.id);
+    if (transferredFromId !== undefined) state.fullCharCache.delete(transferredFromId);
     // Atualiza o personagem selecionado para o personagem salvo
     state.selectedCharacterId = saved.id;
     // Renderiza a lista de personagens novamente e seleciona o personagem salvo
@@ -75,6 +79,24 @@ async function reload({ mode, id, name }: SavedInfo) {
   }
 }
 
+async function loadWeapons() {
+  const weapons = await fetchWeapons();
+  state.weapons = weapons;
+  state.fullWeaponCache = new Map();
+  const fullWeapons = await Promise.all(weapons.map((weapon) => fetchFullWeapon(weapon.id)));
+  state.fullWeaponCache = new Map(fullWeapons.map((weapon) => [weapon.id, weapon] as const));
+}
+
+async function reload2(_info: SavedInfo2) {
+  try {
+    await loadWeapons();
+    renderWeapons();
+  } catch (error) {
+    console.error(error);
+    showStatus("Arma salva, mas a lista não foi atualizada.");
+  }
+}
+
 async function init() {
   // Inicia as abas da interface
   initTabs();
@@ -82,14 +104,12 @@ async function init() {
   // O selectCharacter é a função que passa o id do clique para o roster
   initRoster(selectCharacter);
   initModal(reload);
+  initModal2(reload2);
 
-  state.weapons = await fetchWeapons();
-  console.log(state.weapons);
-  
   // Listener para o botão de adicionar personagem, que abre o modal de criação
   document.getElementById("btn-add-character")?.addEventListener("click", () => {
     const firstchar = state.characters.find((c) => !c.owned);
-    
+
     if (firstchar && state.activeTab === "Characters") openCreateModal(firstchar.name);
     if (state.activeTab === "Weapons") openCreateWeaponModal();
     if (state.activeTab === "Attachments") openCreateAttachmentModal();
@@ -101,10 +121,10 @@ async function init() {
     // Se o personagem exite, abre o modal de edição com os dados do personagem
     if (character) openEditModal(character);
   });
-  
+
   // Renderiza o status inicial (barra de status) da aplicação e a lista de personagens
   renderStats();
-  
+
   // Try-Catch: Faz o fetch na API para pegar a lista de personagens e renderiza a lista
   try {
     state.characters = await fetchCharacters();
@@ -114,7 +134,18 @@ async function init() {
     console.error("Falha ao carregar personagens:", error);
     showStatus("Falha ao carregar personagens. Tente recarregar a página.");
   }
-  
+
+  try {
+    state.weaponCatalog = new Map(
+      (await fetchWeaponsCatalog()).map((weapon) => [weapon.name, weapon] as const),
+    );
+
+    await loadWeapons();
+    renderWeapons();
+  } catch (error) {
+    console.error(error);
+  }
+
   // Seta a aba ativa para "characters" ao iniciar a aplicação
   setActiveTab("Weapons");
 }

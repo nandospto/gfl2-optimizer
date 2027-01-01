@@ -1,4 +1,4 @@
-import type { Character, FullChar, Weapon } from '../types/character';
+import type { Character, FullChar, Weapon, FullWeapon, WeaponCatalogue } from '../types/character';
 
 const API_BASE_URL = '/api';
 const API_CHARACTERS_URL = `/characters`;
@@ -60,7 +60,7 @@ export async function saveCharacter(id: number, payload: Character) {
 }
 
 export async function fetchWeapons(): Promise<Weapon[]> {
-try {
+  try {
     const response = await fetch(`${API_BASE_URL}${API_WEAPONS_URL}`);
 
     if (!response.ok) {
@@ -72,7 +72,48 @@ try {
     return data;
   } catch (error) {
     if (error instanceof Error) {
-      throw new Error(`Falha ao buscar personagens: ${error.message}`);
+      throw new Error(`Falha ao buscar armas: ${error.message}`);
+    }
+    throw new Error('Erro desconhecido ao conectar com a API.');
+  }
+}
+
+export async function fetchWeaponsCatalog(): Promise<WeaponCatalogue[]> {
+  try {
+    const url = `${API_BASE_URL}/catalogweapons`;
+    const response = await fetch(url);
+    const raw = await response.text();
+
+    if (!response.ok) {
+      throw new Error(`GET ${url} -> HTTP ${response.status}: ${raw || "(corpo vazio)"}`);
+    }
+    if (!raw.trim()) {
+      throw new Error(`GET ${url} -> HTTP ${response.status} com corpo vazio`);
+    }
+    return JSON.parse(raw) as WeaponCatalogue[];
+
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Falha ao buscar arma: ${error.message}`);
+    }
+    throw new Error('Erro desconhecido ao conectar com a API.');
+  }
+}
+
+// Full Weapon details
+export async function fetchFullWeapon(id: number): Promise<FullWeapon> {
+  try {
+    const response = await fetch(`${API_BASE_URL}${API_WEAPONS_URL}/full/${id}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Erro HTTP ${response.status}: ${errorText || response.statusText}`);
+    }
+    
+    const data: FullWeapon = await response.json();
+    return data;
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Falha ao buscar armas: ${error.message}`);
     }
     throw new Error('Erro desconhecido ao conectar com a API.');
   }

@@ -1,7 +1,12 @@
 import type { Character } from "../types/character.ts";
 import { state } from "../state.ts";
 
-export type SavedInfo = { mode: "create" | "edit"; id: number | null; name: string;};
+export type SavedInfo = {
+    mode: "create" | "edit";
+    id: number | null;
+    name: string;
+    transferredFromId?: number;
+};
 let onSaved: (info: SavedInfo) => void;
 
 const modal = document.getElementById("character-modal") as HTMLDialogElement;
@@ -45,6 +50,18 @@ export function initModal(callback: (info: SavedInfo) => void) {
             weapon_id: weaponRaw ? Number(weaponRaw) : null,
         };
 
+        let transferredFromId: number | undefined;
+        if (saveMode === "edit" && payload.weapon_id !== null) {
+            const selectedWeapon = state.fullWeaponCache.get(payload.weapon_id);
+            if (selectedWeapon?.equipped_by_id != null && selectedWeapon.equipped_by_id !== saveId) {
+                const ownerName = selectedWeapon.equipped_by_name ?? "outro personagem";
+                if (!window.confirm(`Deseja desequipar de ${ownerName} e equipar em ${selectedName}?`)) {
+                    return;
+                }
+                transferredFromId = selectedWeapon.equipped_by_id;
+            }
+        }
+
         try {
             const url = saveMode === "create" ? "/api/characters" : `/api/characters/${saveId}`;
             const method = saveMode === "create" ? "POST" : "PUT";
@@ -52,7 +69,10 @@ export function initModal(callback: (info: SavedInfo) => void) {
             const res = await fetch(url, {
                 method,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
+                body: JSON.stringify({
+                    ...payload,
+                    ...(transferredFromId === undefined ? {} : { transfer_from_id: transferredFromId }),
+                }),
             });
 
             if (!res.ok) {
@@ -66,7 +86,12 @@ export function initModal(callback: (info: SavedInfo) => void) {
             return;
         }
 
-        onSaved({ mode: saveMode, id: saveId, name: selectedName });
+        onSaved({
+            mode: saveMode,
+            id: saveId,
+            name: selectedName,
+            ...(transferredFromId === undefined ? {} : { transferredFromId }),
+        });
     });
 }
 
@@ -112,12 +137,30 @@ export function openEditModal(char: Character) {
     nameSelect.value = char.name;
     nameSelect.disabled = true; // no PUT não altera o catálogo
     weaponSelect.innerHTML = '<option value="">Nenhuma</option>';
-    if (char.weapon_id !== null) {
-        const currentWeapon = document.createElement("option");
-        currentWeapon.value = String(char.weapon_id);
-        currentWeapon.textContent = `Arma atual (#${char.weapon_id})`;
-        weaponSelect.append(currentWeapon);
-        weaponSelect.value = currentWeapon.value;
+
+    if (state.fullWeaponCache !== null) {
+        if (char.weapon_id !== null) {
+            const currentWeaponData = state.fullWeaponCache.get(char.weapon_id)
+                ?? state.weapons.find((weapon) => weapon.id === char.weapon_id);
+            const currentWeapon = document.createElement("option");
+            currentWeapon.value = String(char.weapon_id);
+            currentWeapon.textContent = currentWeaponData?.name ?? `Arma #${char.weapon_id}`;
+            weaponSelect.append(currentWeapon);
+            weaponSelect.value = String(char.weapon_id);
+        }
+        for (const w of state.weapons) {
+            const fwep = state.fullWeaponCache.get(w.id);
+            if (fwep && fwep.equipped_by_id !== char.id && char.weapon_type === w.type) {
+                const opt = document.createElement("option");
+                opt.value = String(w.id);
+                if (fwep.equipped_by_name !== null && fwep.equipped_by_name !== char.name) {
+                    opt.textContent = `${w.name} (${fwep.equipped_by_name})`;
+                } else {
+                    opt.textContent = w.name;
+                }
+                weaponSelect.append(opt);
+            }
+        }
     }
 
     (form.elements.namedItem("level") as HTMLInputElement).value = String(char.level);

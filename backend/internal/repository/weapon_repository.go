@@ -86,14 +86,18 @@ func (r *WeaponRepository) GetFullByID(ctx context.Context, id int64) (*model.Fu
 	}
 
 	const attQ = `
-		SELECT wa.slot,
-		       a.id, a.type, a.set_name, a.is_calibrated,
-		       a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
-		       a.attack_boost, a.health_boost, a.defense_boost
+		SELECT wts.slot,
+			a.id, a.type, a.set_name, a.is_calibrated,
+			a.attack, a.health, a.defense, a.crit_rate, a.crit_dmg,
+			a.attack_boost, a.health_boost, a.defense_boost
 		FROM weapon_attachment wa
+		JOIN weapon_type_slot wts
+		ON wts.weapon_type = wa.weapon_type
+		AND wts.attachment_type = wa.attachment_type
 		JOIN attachment a ON a.id = wa.attachment_id
 		WHERE wa.weapon_id = ?
-		ORDER BY wa.slot`
+		ORDER BY wts.slot;
+`
 
 	rows, err := r.db.QueryContext(ctx, attQ, id)
 	if err != nil {
@@ -117,7 +121,7 @@ func (r *WeaponRepository) GetFullByID(ctx context.Context, id int64) (*model.Fu
 	return fw, rows.Err()
 }
 
-func (r *WeaponRepository) Add(ctx context.Context, input *model.WeaponUpsertInput) (int64, error) {
+func (r *WeaponRepository) Add(ctx context.Context, input *model.WeaponCreateInput) (int64, error) {
 	if input == nil {
 		return 0, errors.New("weapon input cannot be nil")
 	}
@@ -130,13 +134,21 @@ func (r *WeaponRepository) Add(ctx context.Context, input *model.WeaponUpsertInp
 
 	const insertWeapon = `
 		INSERT INTO weapon (catalog_id, weapon_type, level, rank)
-		VALUES ((SELECT id FROM weapon_catalog WHERE name = ?), ?, ?, ?)`
+		SELECT id, weapon_type, ?, ?
+		FROM weapon_catalog
+		WHERE name = ?`
 
-	res, err := tx.ExecContext(ctx, insertWeapon,
-		input.Name, input.Rarity, input.Type, input.Level, input.Rank,
-	)
+	res, err := tx.ExecContext(ctx, insertWeapon, input.Level, input.Rank, input.Name)
 	if err != nil {
 		return 0, err
+	}
+
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if rows == 0 {
+		return 0, sql.ErrNoRows // arma não existe em weapon_catalog
 	}
 
 	weaponID, err := res.LastInsertId()
@@ -144,19 +156,8 @@ func (r *WeaponRepository) Add(ctx context.Context, input *model.WeaponUpsertInp
 		return 0, err
 	}
 
-	const insertSlot = `
-		INSERT INTO weapon_attachment (weapon_id, slot, attachment_id, attachment_type)
-		VALUES (?, ?, ?, ?)`
-
-	for _, slot := range input.Attachments {
-		if slot.AttachmentID == 0 {
-			continue
-		}
-		if _, err := tx.ExecContext(ctx, insertSlot, weaponID, slot.Slot, slot.AttachmentID, slot.AttachmentType); err != nil {
-			return 0, err
-		}
-	}
-
+	// Se quiser manter attachments opcionais no POST, valide weapon_type antes de inserir
+	// (no schema atual, weapon_attachment usa weapon_type + attachment_type, não coluna slot)
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
@@ -185,7 +186,7 @@ func (r *WeaponRepository) Update(ctx context.Context, input *model.WeaponUpsert
 		WHERE id = ?`
 
 	res, err := tx.ExecContext(ctx, updateWeapon,
-		input.Name, input.Rarity, input.Type, input.Level, input.Rank, input.ID,
+		input.Name, input.Type, input.Level, input.Rank, input.ID,
 	)
 	if err != nil {
 		return err

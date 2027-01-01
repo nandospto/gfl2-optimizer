@@ -76,7 +76,26 @@ func (h *WeaponHandler) GetFullByID(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(c)
 }
 func (h *WeaponHandler) Add(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
 
+	var weapon model.WeaponCreateInput
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&weapon); err != nil {
+		http.Error(w, "JSON inválido: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	created, err := h.svc.Add(r.Context(), &weapon)
+	if err != nil {
+		http.Error(w, "Erro ao adicionar arma: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(created)
 }
 func (h *WeaponHandler) Update(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()

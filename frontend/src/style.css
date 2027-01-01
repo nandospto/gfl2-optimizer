@@ -80,13 +80,13 @@ body {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
-  max-height: 100%;
+  max-height: 80vh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .gfl-grid::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
 }
 
 .gfl-grid::-webkit-scrollbar-track {
@@ -100,6 +100,29 @@ body {
 
 .gfl-grid::-webkit-scrollbar-thumb:hover {
   background: #526270;
+}
+
+.gfl-grid-weapon {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.35rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  width: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gfl-grid-weapon .gfl-slot-weapon {
+  width: 100%;
+  aspect-ratio: 16 / 9; /* Exemplo: formato horizontal para armas em vez de vertical dos personagens */
+  height: auto;
+}
+
+#tab-weapons {
+  display: block; /* ou grid-template-columns: 1fr; */
+  width: 100%;
 }
 
 .gfl-icon {
@@ -134,7 +157,7 @@ body {
   height: auto;
 }
 
-.gfl-slot {
+.gfl-slot, .gfl-slot-weapon{
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 6.75;
@@ -152,16 +175,16 @@ body {
   transition: border-color 0.15s ease, transform 0.1s ease;
 }
 
-.gfl-slot:hover {
+.gfl-slot:hover, .gfl-slot-weapon {
   border-color: #6b7985;
 }
 
-.gfl-slot:focus-visible {
+.gfl-slot:focus-visible, .gfl-slot-weapon:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.gfl-slot[aria-current="true"] {
+.gfl-slot[aria-current="true"], .gfl-slot-weapon[aria-current="true"] {
   border-color: var(--orange);
   box-shadow: 0 0 0 1px var(--orange);
 }
@@ -197,6 +220,24 @@ body {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
+.gfl-slot-weapon-portrait {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 0.3rem 0.3rem;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.gfl-slot-weapon-portrait [data-field="weapon-img"] {
+  /* scale: 0.1; */
+  font-size: 0.75rem;
+  line-height: 1.15;
+  word-break: break-word;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
 .gfl-slot-footer {
   width: 100%;
   background: #14181c;
@@ -207,7 +248,7 @@ body {
   font-weight: 700;
 }
 
-.gfl-slot[data-rarity="4"] .gfl-slot-footer {
+.gfl-slot[data-rarity="4"] .gfl-slot-footer, .gfl-slot-weapon[data-rarity="4"] .gfl-slot-footer {
   border-top-color: var(--purple);
 }
 
@@ -370,6 +411,9 @@ body {
 
 .gfl-slot:disabled { filter: grayscale(1); opacity: 0.5; cursor: default; }
 .gfl-slot:disabled:hover { border-color: #2c353d; }
+
+.gfl-slot-weapon:disabled { filter: grayscale(1); opacity: 0.5; cursor: default; }
+.gfl-slot-weapon:disabled:hover { border-color: #2c353d; }
 
 /* Barra de stats em quatro colunas */
 /* Barra de stats em quatro colunas pareadas */
@@ -894,6 +938,13 @@ dialog h3 {
   grid-template-columns: 1fr 1fr;
   gap: 0.65rem;
 }
+
+.form-grid-weapon {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
 
 .form-field {
   display: flex;

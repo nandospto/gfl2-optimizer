@@ -14,17 +14,19 @@
   <header class="topbar">
     <h1>GFL2 Optimizer</h1>
     <nav class="gfl-tabs" aria-label="Seções">
-      <button type="button" class="gfl-tab" data-tab="Characters" aria-selected="true" click="">Characters</button>
-      <button type="button" class="gfl-tab" data-tab="Weapons" aria-selected="false" click="">Weapons</button>
-      <button type="button" class="gfl-tab" data-tab="Attachments" aria-selected="false" click="">Attachments</button>
-      <button type="button" class="gfl-tab" data-tab="Inventory" aria-selected="false" disabled title="Em breve"
-        click="">Inventory</button>
+      <button type="button" class="gfl-tab" data-tab="Characters" aria-selected="true">Characters</button>
+      <button type="button" class="gfl-tab" data-tab="Weapons" aria-selected="false">Weapons</button>
+      <button type="button" class="gfl-tab" data-tab="Attachments" aria-selected="false">Attachments</button>
+      <button type="button" class="gfl-tab" data-tab="Inventory" aria-selected="false" disabled
+        title="Em breve">Inventory</button>
     </nav>
   </header>
 
-  <button type="button" id="btn-add-character" class="btn btn--primary" title="Adicionar personagem" enabled>+
+  <button type="button" id="btn-add-character" class="btn btn--primary" title="Adicionar personagem">+
     Adicionar</button>
+
   <main>
+    <!-- ABA: CHARACTERS -->
     <section id="tab-characters" class="gfl-layout" data-panel="Characters">
       <section class="gfl-roster" aria-label="Personagens">
         <div class="gfl-roster-toolbar">
@@ -51,7 +53,6 @@
 
           <div class="gfl-badges">
             <span class="gfl-badge">
-              <!-- <img id="detail-weapon-icon" class="gfl-icon" aria-hidden="true" alt="" /> -->
               <span data-field="weapon_type"></span>
             </span>
             <span class="gfl-badge gfl-badge--element">
@@ -83,6 +84,7 @@
           <ul id="detail-attachments" class="gfl-attachments-grid"></ul>
 
           <div class="gfl-stats-bar" id="detail-stats-bar"></div>
+
           <div class="gfl-section-header">
             <h3 class="gfl-section-title">Keys</h3>
             <span class="gfl-keys-count"><span id="detail-keys-active">0</span>/<span
@@ -93,13 +95,23 @@
       </section>
     </section>
 
-    <section id="tab-weapons" data-panel="weapons" hidden>
-      <p>Lista de armas (em construção).</p>
+    <!-- ABA: WEAPONS -->
+    <section id="tab-weapons" class="gfl-layout" data-panel="Weapons" hidden>
+      <section class="gfl-Weapons" aria-label="Armas">
+        <div class="gfl-Weapons-toolbar">
+          <p id="weapons-status" role="status">Carregando armas…</p>
+        </div>
+        <ul id="weapons-list" class="gfl-grid-weapon"></ul>
+      </section>
     </section>
-    <section id="tab-attachments" data-panel="attachments" hidden>
+
+    <!-- ABA: ATTACHMENTS -->
+    <section id="tab-attachments" data-panel="Attachments" hidden>
       <p>Lista de attachments (em construção).</p>
     </section>
-    <section id="tab-inventory" data-panel="inventory" hidden>
+
+    <!-- ABA: INVENTORY -->
+    <section id="tab-inventory" data-panel="Inventory" hidden>
       <p>Inventário (rotas ainda comentadas no backend).</p>
     </section>
   </main>
@@ -143,133 +155,143 @@
           <input type="number" name="max_keys" min="7" max="8" value="7" required />
         </label>
 
-        <!-- Modal único para Adicionar / Editar Weapons -->
-        <dialog id="weapons-modal">
-          <form id="weapons-form" method="dialog">
-            <header class="modal-header">
-              <h3 id="weapons-modal-title">Adicionar Personagem</h3>
-              <button type="button" id="weapons-modal-close" class="btn btn--sm" aria-label="Fechar">✕</button>
-            </header>
+        <label class="form-field form-field--full">
+          <span>Arma equipada (opcional)</span>
+          <select name="weapon_id" id="char-weapon-select">
+            <option value="">Nenhuma</option>
+          </select>
+        </label>
+      </div>
 
-            <div class="form-grid">
-              <label class="form-field form-field--full">
-                <span>Personagem</span>
-                <select name="name" id="char-name-select" required></select>
-              </label>
+      <p id="character-form-error" class="form-error" hidden></p>
 
-              <label class="form-field">
-                <span>Level (1–60)</span>
-                <input type="number" name="level" min="1" max="60" value="1" required />
-              </label>
+      <footer class="modal-footer">
+        <button type="button" id="character-modal-cancel" class="btn">Cancelar</button>
+        <button type="submit" id="character-modal-submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
 
-              <label class="form-field">
-                <span>Rarity</span>
-                <input type="number" name="enhancement" min="0" max="6" value="0" required />
-              </label>
-              <label class="form-field">
-                <span>Type</span>
-                <input type="number" name="enhancement" min="0" max="6" value="0" required />
-              </label>
-              <label class="form-field">
-                <span>Rank</span>
-                <input type="number" name="enhancement" min="0" max="6" value="0" required />
-              </label>
+  <!-- Modal único para Adicionar / Editar Weapons -->
+  <dialog id="weapon-modal">
+    <form id="weapon-form" method="dialog">
+      <header class="modal-header">
+        <h3 id="weapon-modal-title">Adicionar Arma</h3>
+        <button type="button" id="weapon-modal-close" class="btn btn--sm" aria-label="Fechar">✕</button>
+      </header>
 
+      <div class="form-grid-weapon">
+        <label class="form-field form-field--full">
+          <span>Arma</span>
+          <select name="name" id="weapon-name-select" required></select>
+        </label>
 
-              <!-- Espaço reservado para Weapon e Attachments quando concluir essas abas -->
-              <label class="form-field form-field--full">
-                <span>Arma equipada (opcional)</span>
-                <select name="weapon_id" id="char-weapon-select">
-                  <option value="">Nenhuma</option>
-                </select>
-              </label>
-            </div>
+        <label class="form-field">
+          <span>Level (1–60)</span>
+          <input type="number" name="level" min="1" max="60" value="1" required />
+        </label>
 
-            <p id="character-form-error" class="form-error" hidden></p>
+        <label class="form-field">
+          <span>Rank (1–6)</span>
+          <input type="number" name="rank" min="1" max="6" value="1" required />
+        </label>
 
-            <footer class="modal-footer">
-              <button type="button" id="character-modal-cancel" class="btn">Cancelar</button>
-              <button type="submit" id="character-modal-submit" class="btn btn--primary">Salvar</button>
-            </footer>
-          </form>
-        </dialog>
+        <label class="form-field">
+          <span>Rarity</span>
+          <input type="text" name="rarity" readonly />
+        </label>
 
-        <!-- Template do Card da Lista -->
-        <template id="character-item">
-          <li>
-            <button type="button" class="gfl-slot">
-              <span class="gfl-slot-element" aria-hidden="true">
-                <img class="gfl-icon" src="" alt="" />
-              </span>
-              <div class="gfl-slot-portrait">
-                <img class="gfl-portrait" data-field="portrait" alt="" loading="lazy" />
-                <span data-field="name"></span>
-              </div>
-              <div class="gfl-slot-footer">
-                <small data-field="level"></small>
-              </div>
-            </button>
-          </li>
-        </template>
+        <label class="form-field">
+          <span>Type</span>
+          <input type="text" name="type" readonly />
+        </label>
+      </div>
 
-        <!-- Modal para as armas -->
-        <section id="tab-weapons" class="gfl-layout" data-panel="Weapons">
-          <section class="gfl-Weapons" aria-label="Personagens">
-            <div class="gfl-Weapons-toolbar">
-              <p id="status" role="status">Carregando Armas...</p>
-            </div>
-            <ul id="weapons-list" class="gfl-grid"></ul>
-          </section>
+      <p id="weapon-form-error" class="form-error" hidden></p>
 
-          <svg style="display: none;" aria-hidden="true">
-            <symbol id="icon-atk" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path
-                d="M12.5 3L9.8 11.2L5.5 7.5L7.2 13.8L2.5 15.2L6.8 17.5L4.5 20.5H19.5L17.2 17.5L21.5 15.2L16.8 13.8L18.5 8.5L14.2 11.5L12.5 3Z" />
-            </symbol>
+      <footer class="modal-footer">
+        <button type="button" id="weapon-modal-cancel" class="btn">Cancelar</button>
+        <button type="submit" id="weapon-modal-submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
 
-            <symbol id="icon-atkb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path
-                d="M12.5 3L9.8 11.2L5.5 7.5L7.2 13.8L2.5 15.2L6.8 17.5L4.5 20.5H19.5L17.2 17.5L21.5 15.2L16.8 13.8L18.5 8.5L14.2 11.5L12.5 3Z" />
-            </symbol>
+  <!-- Template do Card da Lista de Personagens -->
+  <template id="character-item">
+    <li>
+      <button type="button" class="gfl-slot">
+        <span class="gfl-slot-element" aria-hidden="true">
+          <img class="gfl-icon" src="" alt="" />
+        </span>
+        <div class="gfl-slot-portrait">
+          <img class="gfl-portrait" data-field="portrait" alt="" loading="lazy" />
+          <span data-field="name"></span>
+        </div>
+        <div class="gfl-slot-footer">
+          <small data-field="level"></small>
+        </div>
+      </button>
+    </li>
+  </template>
+  <!-- Template do Card da Lista de Armamento -->
+  <template id="weapon-item">
+    <li>
+      <button type="button" class="gfl-slot-weapon" id="gfl-slot-weapon">
+        <span class="gfl-slot-element-weapon" aria-hidden="true">
+          <img class="gfl-icon" src="" alt="" />
+        </span>
+        <div class="gfl-slot-weapon-portrait">
+          <img class="gfl-portrait" data-field="weapon-img" alt="" loading="lazy" />
+          <span data-field="name"></span>
+        </div>
+        <div class="gfl-slot-footer">
+          <small data-field="level"></small>
+        </div>
+      </button>
+    </li>
+  </template>
 
-            <symbol id="icon-hp" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path
-                d="M7.5 4.5C5.2 4.5 3.5 6.2 3.5 8.5C3.5 10.2 4.2 11.5 5.5 12.8L12 19.5L18.5 12.8C19.8 11.5 20.5 10.2 20.5 8.5C20.5 6.2 18.8 4.5 16.5 4.5C14.8 4.5 13.2 5.4 12 6.8C10.8 5.4 9.2 4.5 7.5 4.5Z" />
-            </symbol>
+  <!-- Sprite de ícones SVG -->
+  <svg style="display: none;" aria-hidden="true">
+    <symbol id="icon-atk" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path
+        d="M12.5 3L9.8 11.2L5.5 7.5L7.2 13.8L2.5 15.2L6.8 17.5L4.5 20.5H19.5L17.2 17.5L21.5 15.2L16.8 13.8L18.5 8.5L14.2 11.5L12.5 3Z" />
+    </symbol>
+    <symbol id="icon-atkb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path
+        d="M12.5 3L9.8 11.2L5.5 7.5L7.2 13.8L2.5 15.2L6.8 17.5L4.5 20.5H19.5L17.2 17.5L21.5 15.2L16.8 13.8L18.5 8.5L14.2 11.5L12.5 3Z" />
+    </symbol>
+    <symbol id="icon-hp" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path
+        d="M7.5 4.5C5.2 4.5 3.5 6.2 3.5 8.5C3.5 10.2 4.2 11.5 5.5 12.8L12 19.5L18.5 12.8C19.8 11.5 20.5 10.2 20.5 8.5C20.5 6.2 18.8 4.5 16.5 4.5C14.8 4.5 13.2 5.4 12 6.8C10.8 5.4 9.2 4.5 7.5 4.5Z" />
+    </symbol>
+    <symbol id="icon-hpb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path
+        d="M7.5 4.5C5.2 4.5 3.5 6.2 3.5 8.5C3.5 10.2 4.2 11.5 5.5 12.8L12 19.5L18.5 12.8C19.8 11.5 20.5 10.2 20.5 8.5C20.5 6.2 18.8 4.5 16.5 4.5C14.8 4.5 13.2 5.4 12 6.8C10.8 5.4 9.2 4.5 7.5 4.5Z" />
+    </symbol>
+    <symbol id="icon-def" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.7L6.5 6.9V11.8C6.5 15.4 8.8 18.6 12 19.8V4.7Z" />
+    </symbol>
+    <symbol id="icon-defb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.7L6.5 6.9V11.8C6.5 15.4 8.8 18.6 12 19.8V4.7Z" />
+    </symbol>
+    <symbol id="icon-critr" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M12 2L13.9 5.1L17.5 4.2L17.6 7.8L21.1 9.1L19.2 12.2L21.1 15.3L17.6 16.6L17.5 20.2L13.9 19.3L12 22.4L10.1 19.3L6.5 20.2L6.4 16.6L2.9 15.3L4.8 12.2L2.9 9.1L6.4 7.8L6.5 4.2L10.1 5.1L12 2ZM9.8 8.7C9.03 8.7 8.4 9.33 8.4 10.1C8.4 10.87 9.03 11.5 9.8 11.5C10.57 11.5 11.2 10.87 11.2 10.1C11.2 9.33 10.57 8.7 9.8 8.7ZM14.2 12.9C13.43 12.9 12.8 13.53 12.8 14.3C12.8 15.07 13.43 15.7 14.2 15.7C14.97 15.7 15.6 15.07 15.6 14.3C15.6 13.53 14.97 12.9 14.2 12.9ZM14.6 8.8L8.5 14.9L9.4 15.8L15.5 9.7L14.6 8.8Z" />
+    </symbol>
+    <symbol id="icon-critd" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M12 2L13.9 5.1L17.5 4.2L17.6 7.8L21.1 9.1L19.2 12.2L21.1 15.3L17.6 16.6L17.5 20.2L13.9 19.3L12 22.4L10.1 19.3L6.5 20.2L6.4 16.6L2.9 15.3L4.8 12.2L2.9 9.1L6.4 7.8L6.5 4.2L10.1 5.1L12 2ZM12 8.7C10.07 8.7 8.5 10.27 8.5 12.2C8.5 14.13 10.07 15.7 12 15.7C13.93 15.7 15.5 14.13 15.5 12.2C15.5 10.27 13.93 8.7 12 8.7Z" />
+    </symbol>
+    <symbol id="icon-stability" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.6L17.5 6.8V11.8C17.5 15.5 15 18.8 12 20C9 18.8 6.5 15.5 6.5 11.8V6.8L12 4.6ZM12 6.8L8.3 8.3V11.7C8.3 14.3 9.9 16.6 12 17.5C14.1 16.6 15.7 14.3 15.7 11.7V8.3L12 6.8Z" />
+    </symbol>
+  </svg>
 
-            <symbol id="icon-hpb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path
-                d="M7.5 4.5C5.2 4.5 3.5 6.2 3.5 8.5C3.5 10.2 4.2 11.5 5.5 12.8L12 19.5L18.5 12.8C19.8 11.5 20.5 10.2 20.5 8.5C20.5 6.2 18.8 4.5 16.5 4.5C14.8 4.5 13.2 5.4 12 6.8C10.8 5.4 9.2 4.5 7.5 4.5Z" />
-            </symbol>
-
-            <symbol id="icon-def" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.7L6.5 6.9V11.8C6.5 15.4 8.8 18.6 12 19.8V4.7Z" />
-            </symbol>
-
-            <symbol id="icon-defb" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.7L6.5 6.9V11.8C6.5 15.4 8.8 18.6 12 19.8V4.7Z" />
-            </symbol>
-
-            <symbol id="icon-critr" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M12 2L13.9 5.1L17.5 4.2L17.6 7.8L21.1 9.1L19.2 12.2L21.1 15.3L17.6 16.6L17.5 20.2L13.9 19.3L12 22.4L10.1 19.3L6.5 20.2L6.4 16.6L2.9 15.3L4.8 12.2L2.9 9.1L6.4 7.8L6.5 4.2L10.1 5.1L12 2ZM9.8 8.7C9.03 8.7 8.4 9.33 8.4 10.1C8.4 10.87 9.03 11.5 9.8 11.5C10.57 11.5 11.2 10.87 11.2 10.1C11.2 9.33 10.57 8.7 9.8 8.7ZM14.2 12.9C13.43 12.9 12.8 13.53 12.8 14.3C12.8 15.07 13.43 15.7 14.2 15.7C14.97 15.7 15.6 15.07 15.6 14.3C15.6 13.53 14.97 12.9 14.2 12.9ZM14.6 8.8L8.5 14.9L9.4 15.8L15.5 9.7L14.6 8.8Z" />
-            </symbol>
-
-            <symbol id="icon-critd" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M12 2L13.9 5.1L17.5 4.2L17.6 7.8L21.1 9.1L19.2 12.2L21.1 15.3L17.6 16.6L17.5 20.2L13.9 19.3L12 22.4L10.1 19.3L6.5 20.2L6.4 16.6L2.9 15.3L4.8 12.2L2.9 9.1L6.4 7.8L6.5 4.2L10.1 5.1L12 2ZM12 8.7C10.07 8.7 8.5 10.27 8.5 12.2C8.5 14.13 10.07 15.7 12 15.7C13.93 15.7 15.5 14.13 15.5 12.2C15.5 10.27 13.93 8.7 12 8.7Z" />
-            </symbol>
-
-            <symbol id="icon-stability" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M12 2.5L4.5 5.5V11.8C4.5 16.5 7.7 20.7 12 22C16.3 20.7 19.5 16.5 19.5 11.8V5.5L12 2.5ZM12 4.6L17.5 6.8V11.8C17.5 15.5 15 18.8 12 20C9 18.8 6.5 15.5 6.5 11.8V6.8L12 4.6ZM12 6.8L8.3 8.3V11.7C8.3 14.3 9.9 16.6 12 17.5C14.1 16.6 15.7 14.3 15.7 11.7V8.3L12 6.8Z" />
-            </symbol>
-          </svg>
-
-
-          <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 
 </html>

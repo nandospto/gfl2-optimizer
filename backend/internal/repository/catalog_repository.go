@@ -3,18 +3,12 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"gfl2-optimizer-backend/internal/model"
 )
 
 type SetCatalog struct {
 	Name   string `json:"name"`
 	Effect string `json:"effect"`
-}
-
-type WeaponCatalog struct {
-	Name   string `json:"name"`
-	Rarity string `json:"rarity"`
-	Type   string `json:"type"`
-	Attack int64  `json:"attack"`
 }
 
 type CharacterCatalog struct {
@@ -57,7 +51,7 @@ func (r *CatalogRepository) GetAllSets(ctx context.Context) ([]*SetCatalog, erro
 	return sets, rows.Err()
 }
 
-func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*WeaponCatalog, error) {
+func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*model.WeaponCatalog, error) {
 	const q = `SELECT name, rarity, weapon_type, COALESCE(attack, 0) FROM weapon_catalog ORDER BY rarity DESC, name`
 
 	rows, err := r.db.QueryContext(ctx, q)
@@ -66,9 +60,9 @@ func (r *CatalogRepository) GetAllWeaponsCat(ctx context.Context) ([]*WeaponCata
 	}
 	defer rows.Close()
 
-	weapons := make([]*WeaponCatalog, 0)
+	weapons := make([]*model.WeaponCatalog, 0)
 	for rows.Next() {
-		var c WeaponCatalog
+		var c model.WeaponCatalog
 		if err := rows.Scan(&c.Name, &c.Rarity, &c.Type, &c.Attack); err != nil {
 			return nil, err
 		}

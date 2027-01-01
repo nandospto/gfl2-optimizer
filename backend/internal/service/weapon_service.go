@@ -49,8 +49,23 @@ func (s *WeaponService) GetByID(ctx context.Context, id int64) (*model.Weapon, e
 	return c, nil
 }
 
-func (s *WeaponService) Add(ctx context.Context, weapon *model.Weapon) (*model.Weapon, error) {
-	return nil, nil
+func (s *WeaponService) Add(ctx context.Context, weapon *model.WeaponCreateInput) (*model.FullWeapon, error) {
+	if weapon == nil {
+		return nil, errors.New("weapon cannot be nil")
+	}
+	wep := model.WeaponCreateInput{
+		Name:        weapon.Name,
+		Level:       weapon.Level,
+		Rank:        weapon.Rank,
+		Attachments: make([]model.WeaponSlotInput, 0),
+	}
+
+	id, err := s.repo.Add(ctx, &wep)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.repo.GetFullByID(ctx, id)
 }
 
 func (s *WeaponService) Update(ctx context.Context, weapon *model.WeaponUpsertInput) (*model.FullWeapon, error) {

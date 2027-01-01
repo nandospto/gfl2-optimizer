@@ -194,13 +194,36 @@ func (r *CharacterRepository) Update(ctx context.Context, c *model.Character) er
 		return errors.New("character cannot be nil")
 	}
 
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if c.WeaponID != nil && c.TransferFromID != nil {
+		res, err := tx.ExecContext(ctx,
+			`UPDATE character SET weapon_id = NULL WHERE weapon_id = ? AND id = ? AND id <> ?`,
+			*c.WeaponID, *c.TransferFromID, c.ID,
+		)
+		if err != nil {
+			return err
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if rows == 0 {
+			return errors.New("weapon owner changed before transfer")
+		}
+	}
+
 	const q = `
 		UPDATE character
 		SET level = ?, remold = ?, vertebrae = ?, enhancement = ?,
 		    max_keys = ?, weapon_id = ?, weapon_type = ?
 		WHERE id = ?`
 
-	res, err := r.db.ExecContext(ctx, q,
+	res, err := tx.ExecContext(ctx, q,
 		c.Level, c.Remold, c.Vertebrae, c.Enhancement,
 		c.MaxKeys, c.WeaponID, c.WeaponType, c.ID,
 	)
@@ -214,7 +237,7 @@ func (r *CharacterRepository) Update(ctx context.Context, c *model.Character) er
 	if rows == 0 {
 		return sql.ErrNoRows
 	}
-	return nil
+	return tx.Commit()
 }
 
 func (r *CharacterRepository) Delete(ctx context.Context, id int64) error {

@@ -1,56 +1,93 @@
-import type { Weapon } from "../types/character.ts";
+import type { Weapon, FullWeapon, WeaponCatalogue } from "../types/character.ts";
 import { state } from "../state.ts";
 
-export type SavedInfo2 = { mode: "create" | "edit"; id: number | null; name: string; };
+export type SavedInfo2 = { mode: "create" | "edit"; id: number | null; name: string };
 let onSaved: (info: SavedInfo2) => void;
 
-const modal = document.getElementById("weapons-modal") as HTMLDialogElement;
-const form = document.getElementById("weapons-form") as HTMLFormElement; // false
-const modalTitle = document.getElementById("weapons-modal-title")!;
-const nameSelect = document.getElementById("weapons-name-select") as HTMLSelectElement; // false
-const formError = document.getElementById("weapons-form-error")!; // false
-const submitButton = document.getElementById("weapons-modal-submit") as HTMLButtonElement; // false
+const modal = document.getElementById("weapon-modal") as HTMLDialogElement;
+const form = document.getElementById("weapon-form") as HTMLFormElement;
+const modalTitle = document.getElementById("weapon-modal-title")!;
+const nameSelect = document.getElementById("weapon-name-select") as HTMLSelectElement;
+const formError = document.getElementById("weapon-form-error")!;
+const submitButton = document.getElementById("weapon-modal-submit") as HTMLButtonElement;
 
-document.getElementById("weapons-modal-close")?.addEventListener("click", () => modal.close());
-document.getElementById("weapons-modal-cancel")?.addEventListener("click", () => modal.close());
+const levelInput = form.elements.namedItem("level") as HTMLInputElement;
+const rankInput = form.elements.namedItem("rank") as HTMLInputElement;
+const rarityInput = form.elements.namedItem("rarity") as HTMLInputElement;
+const typeInput = form.elements.namedItem("type") as HTMLInputElement;
+
+document.getElementById("weapon-modal-close")?.addEventListener("click", () => modal.close());
+document.getElementById("weapon-modal-cancel")?.addEventListener("click", () => modal.close());
 
 let modalMode: "create" | "edit" = "create";
-let editingCharId: number | null = null;
-const weaponSelect = document.getElementById("weapons-weapon-select") as HTMLSelectElement;
+let editingWeaponId: number | null = null;
+let editingWeapon: Weapon | null = null;
 
-// console.log(document.getElementById("tab-weapons")?.hidden);
+function getCatalogEntries(): Array<WeaponCatalogue & { type?: string }> {
+    state.weaponCatalog = state.weaponCatalog ?? new Map();
+    return Array.from(state.weaponCatalog.values());
+}
 
-export function initModal(callback: (info: SavedInfo2) => void) {
+function syncCatalogMetaFields(name: string) {
+    const catalogItem = getCatalogEntries().find((item) => item.name === name);
+    //   console.log('change')
+
+    if (!catalogItem) {
+        rarityInput.value = "";
+        typeInput.value = "";
+        return;
+    }
+
+    rarityInput.value = `${catalogItem.rarity}★`;
+    typeInput.value = catalogItem.type;
+}
+
+
+export function initModal2(callback: (info: SavedInfo2) => void) {
     onSaved = callback;
+
+    nameSelect.addEventListener("change", () => {
+        syncCatalogMetaFields(nameSelect.value);
+    });
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
         formError.hidden = true;
 
         const saveMode = modalMode;
-        const saveId = editingCharId;
+        const saveId = editingWeaponId;
         const selectedName = nameSelect.value;
-        const charMeta = state.characters.find((c) => c.name === selectedName);
-        const weaponRaw = (form.elements.namedItem("weapon_id") as HTMLSelectElement).value;
-        // const editedCharacter = modalMode === "edit"
-        //   ? allCharacters.find((c) => c.id === editingCharId)
-        //   : undefined;
 
-        const payload = {
-            name: selectedName,
-            weapon_type: charMeta?.weapon_type ?? "",
-            level: Number((form.elements.namedItem("level") as HTMLInputElement).value),
-            remold: Number((form.elements.namedItem("remold") as HTMLInputElement).value),
-            vertebrae: Number((form.elements.namedItem("vertebrae") as HTMLInputElement).value),
-            enhancement: Number((form.elements.namedItem("enhancement") as HTMLInputElement).value),
-            max_keys: Number((form.elements.namedItem("max_keys") as HTMLInputElement).value),
-            weapon_id: weaponRaw ? Number(weaponRaw) : null,
-        };
+        const level = Number(levelInput.value);
+        const rank = Number(rankInput.value);
+
+        if (!selectedName || Number.isNaN(level) || Number.isNaN(rank)) {
+            formError.textContent = "Preencha arma, level e rank.";
+            formError.hidden = false;
+            return;
+        }
+
+        const isCreate = saveMode === "create";
+        const url = isCreate ? "/api/weapons" : `/api/weapons/${saveId}`;
+        const method = isCreate ? "POST" : "PUT";
+
+        // No POST enviamos apenas name/level/rank (backend resolve catalog_id e weapon_type).
+        // No PUT enviamos WeaponUpsertInput compatível com o handler Go atual.
+        const payload = isCreate
+            ? { name: selectedName, level, rank }
+            : {
+                id: saveId,
+                name: editingWeapon?.name ?? selectedName,
+                rarity: editingWeapon?.rarity ?? "4",
+                type: editingWeapon?.type ?? typeInput.value,
+                level,
+                rank,
+                attachments: [],
+            };
+
+        submitButton.disabled = true;
 
         try {
-            const url = saveMode === "create" ? "/api/weapons" : `/api/weapons/${saveId}`;
-            const method = saveMode === "create" ? "POST" : "PUT";
-
             const res = await fetch(url, {
                 method,
                 headers: { "Content-Type": "application/json" },
@@ -58,68 +95,89 @@ export function initModal(callback: (info: SavedInfo2) => void) {
             });
 
             if (!res.ok) {
-                throw new Error(`Erro HTTP ${res.status}`);
+                const msg = await res.text();
+                throw new Error(msg || `Erro HTTP ${res.status}`);
             }
 
             modal.close();
         } catch (err) {
-            formError.textContent = err instanceof Error ? err.message : "Erro ao salvar personagem.";
+            formError.textContent = err instanceof Error ? err.message : "Erro ao salvar arma.";
             formError.hidden = false;
             return;
+        } finally {
+            submitButton.disabled = false;
         }
 
-        onSaved({ mode: saveMode, id: saveId, name: selectedName });
+        onSaved?.({ mode: saveMode, id: saveId, name: selectedName });
+        // console.log('submit');
     });
 }
 
 export function openCreateWeaponModal(preselectName?: string) {
     modalMode = "create";
-    editingCharId = null;
-    modalTitle.textContent = "Adicionar Personagem";
+    editingWeaponId = null;
+    editingWeapon = null;
+    modalTitle.textContent = "Adicionar Arma";
     formError.hidden = true;
     form.reset();
 
-    // Só lista personagens que ainda não estão na conta.
-    const unowned = state.characters.filter((c) => !c.owned);
+    const catalog = getCatalogEntries();
     nameSelect.innerHTML = "";
     nameSelect.disabled = false;
-    weaponSelect.innerHTML = '<option value="">Nenhuma</option>';
-    weaponSelect.value = "";
-    weaponSelect.disabled = false;
 
-    for (const c of unowned) {
+    for (const item of catalog) {
         const opt = document.createElement("option");
-        opt.value = c.name;
-        opt.textContent = `${c.name} (${c.rarity}★ · ${c.element})`;
+        opt.value = item.name;
+        opt.textContent = `${item.name}`;
         nameSelect.append(opt);
     }
 
-    if (preselectName) nameSelect.value = preselectName;
-    submitButton.disabled = unowned.length === 0;
-    if (unowned.length === 0) {
-        formError.textContent = "Todas as personagens do catálogo já foram adicionadas.";
+    if (preselectName && catalog.some((c) => c.name === preselectName)) {
+        nameSelect.value = preselectName;
+    }
+
+    syncCatalogMetaFields(nameSelect.value);
+    submitButton.disabled = catalog.length === 0;
+
+    if (catalog.length === 0) {
+        formError.textContent = "Nenhuma arma encontrada no catálogo.";
         formError.hidden = false;
     }
-    modal.showModal(); // bloqueia cliques no fundo
+
+    modal.showModal();
 }
 
-export function openEditWeaponModal(weap: Weapon) {
-    // modalMode = "edit";
-    // editingCharId = weap.id;
-    // modalTitle.textContent = `Editar ${weap.name}`;
-    // formError.hidden = true;
-    // form.reset();
 
-    // nameSelect.innerHTML = `<option value="${weap.name}">${weap.name}</option>`;
-    // nameSelect.value = weap.name;
-    // nameSelect.disabled = true; // no PUT não altera o catálogo
-    // weaponSelect.innerHTML = '<option value="">Nenhuma</option>';
+export function openEditWeaponModal(fwep: FullWeapon) {
+    try {
+        const attachments = fwep.attachments ?? [];
 
-    // (form.elements.namedItem("level") as HTMLInputElement).value = String(weap.level);
-    // (form.elements.namedItem("remold") as HTMLInputElement).value = String(weap.rarity);
-    // (form.elements.namedItem("vertebrae") as HTMLInputElement).value = String(weap.type);
-    // (form.elements.namedItem("enhancement") as HTMLInputElement).value = String(weap.rank);
-    // submitButton.disabled = false;
+        if (!fwep?.id) {
+            throw new Error("Arma não encontrada.");
+        }
 
-    // modal.showModal();
+        modalMode = "edit";
+        editingWeaponId = fwep.id;
+        editingWeapon = fwep;
+        modalTitle.textContent = `Editar ${fwep.name}`;
+        formError.hidden = true;
+        form.reset();
+        
+        nameSelect.innerHTML = "";
+        const opt = document.createElement("option");
+        opt.value = fwep.name;
+        opt.textContent = `${fwep.name}`;
+        nameSelect.append(opt);
+        nameSelect.value = fwep.name;
+        nameSelect.disabled = true;
+
+        levelInput.value = String(fwep.level);
+        rankInput.value = String(fwep.rank);
+        rarityInput.value = `${fwep.rarity}★`;
+        typeInput.value = fwep.type;
+
+        submitButton.disabled = false;
+        modal.showModal();
+    }
+    catch (error) { }
 }

@@ -46,13 +46,17 @@ export interface Character {
   owned: number;
 }
 
-export interface Weapon {
+export interface Weapon extends WeaponCatalogue {
   id: number;
+  level: number;
+  rank: number;
+}
+
+export interface WeaponCatalogue {
   name: string;
   rarity: Rarity;
   type: WeaponType;
-  level: number;
-  rank: number;
+  attack: number;
 }
 
 export interface Attachment {
@@ -88,4 +92,10 @@ export interface FullChar {
   weapon: Weapon | null;
   attachments: EquippedAttachment[]; // Até 4 slots vindos de weapon_attachment
   keys: CharacterKey[];              // Keys vindas de character_keys
+}
+
+export interface FullWeapon extends Weapon {
+  equipped_by_id: number | null;
+  equipped_by_name: string | null;
+  attachments: EquippedAttachment[];
 }

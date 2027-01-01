@@ -1,7 +1,7 @@
 // Arquivo que lida com a renderização dos detalhes do personagem selecionado no roster
 
 import type { Character, FullChar } from "../types/character.ts";
-import { getWholeSrc } from "../assets.ts";
+import { getElementIconSrc, getWholeSrc } from "../assets.ts";
 import { state } from "../state.ts";
 
 
@@ -85,7 +85,7 @@ export function showCharacterDetail(data: FullChar) {
   // Atualiza o ícone do elemento do personagem no container de detalhes
   const detailIconUse = detailContentEl.querySelector<HTMLImageElement>("#detail-element-icon");
   if (detailIconUse) {
-    detailIconUse.setAttribute("src", `src/assets/icons/${character.element}.png`);
+    detailIconUse.setAttribute("src", getElementIconSrc(character.element));
   }
 
   // Mapeia os campos do personagem para os elementos do DOM correspondentes
