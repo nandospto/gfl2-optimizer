@@ -175,7 +175,7 @@ body {
   transition: border-color 0.15s ease, transform 0.1s ease;
 }
 
-.gfl-slot:hover, .gfl-slot-weapon {
+.gfl-slot:hover, .gfl-slot-weapon:hover {
   border-color: #6b7985;
 }
 
@@ -222,16 +222,32 @@ body {
 
 .gfl-slot-weapon-portrait {
   flex: 1;
+  min-height: 0;
+  width: 100%;
   display: grid;
-  place-items: center;
-  padding: 1.5rem 0.3rem 0.3rem;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem;
+  box-sizing: border-box;
   text-align: center;
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .gfl-slot-weapon-portrait [data-field="weapon-img"] {
-  /* scale: 0.1; */
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.gfl-slot-weapon-portrait [data-field="name"] {
   font-size: 0.75rem;
   line-height: 1.15;
   word-break: break-word;
@@ -239,6 +255,7 @@ body {
 }
 
 .gfl-slot-footer {
+  flex: 0 0 auto;
   width: 100%;
   background: #14181c;
   border-top: 3px solid #d49b27;
