@@ -60,10 +60,20 @@ export async function saveCharacter(id: number, payload: Character) {
 }
 
 export async function fetchWeapons(): Promise<Weapon[]> {
-  try {
-    return null as unknown as Weapon[];
-  }
-  catch {
-    return null as unknown as Weapon[];
+try {
+    const response = await fetch(`${API_BASE_URL}${API_WEAPONS_URL}`);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Erro HTTP ${response.status}: ${errorText || response.statusText}`);
+    }
+
+    const data: Weapon[] = await response.json();
+    return data;
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Falha ao buscar personagens: ${error.message}`);
+    }
+    throw new Error('Erro desconhecido ao conectar com a API.');
   }
 }

@@ -6,10 +6,9 @@ export function setActiveTab(tab: TabId) {
     el.setAttribute("aria-selected", String(el.dataset.tab === tab));
   });
 
-  console.clear();
   document.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.panel !== tab;
-    console.log(panel);
+    // console.log(panel);
   });
 
   syncAddButton(tab);

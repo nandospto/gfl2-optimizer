@@ -1,10 +1,10 @@
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 // Import para os tipos de dados do personagem
 import type { SavedInfo } from "./ui/characterModal.ts";
 
 // Import para as variáveis de estado e funções auxiliares
 import { state } from "./state.ts";
-import { fetchCharacters, fetchFullChar } from "./services/api";
+import { fetchCharacters, fetchFullChar, fetchWeapons } from "./services/api";
 import { clearDetail, renderStats, showCharacterDetail, } from "./ui/detail.ts";
 import { initRoster, renderCharacters, showStatus } from "./ui/roster.ts";
 import { initModal, openCreateModal, openEditModal } from "./ui/characterModal.ts";
@@ -82,6 +82,9 @@ async function init() {
   // O selectCharacter é a função que passa o id do clique para o roster
   initRoster(selectCharacter);
   initModal(reload);
+
+  state.weapons = await fetchWeapons();
+  console.log(state.weapons);
   
   // Listener para o botão de adicionar personagem, que abre o modal de criação
   document.getElementById("btn-add-character")?.addEventListener("click", () => {
