@@ -4,14 +4,27 @@
 
 ifeq ($(OS),Windows_NT)
 dev:
-	powershell -NoProfile -Command "\
-		$$back = Start-Process -FilePath '$(MAKE)' -ArgumentList '-C', 'backend', 'run' -NoNewWindow -PassThru; \
+	@powershell -NoProfile -Command "\
+		[Console]::TreatControlCAsInput = $$true; \
+		$$backJob = Start-Job -ScriptBlock { Set-Location '$(CURDIR)'; $(MAKE) -C backend run }; \
 		Start-Sleep -Seconds 3; \
+		$$frontJob = Start-Job -ScriptBlock { Set-Location '$(CURDIR)/frontend'; npm.cmd run dev }; \
+		Write-Host '>>> Pressione Ctrl+C para encerrar Backend e Frontend <<<' -ForegroundColor Cyan; \
 		try { \
-			Set-Location './frontend'; \
-			npm.cmd run dev; \
+			while ($$true) { \
+				Receive-Job -Job $$backJob, $$frontJob; \
+				if ([Console]::KeyAvailable) { \
+					$$key = [Console]::ReadKey($$true); \
+					if (($$key.Modifiers -band [ConsoleModifiers]::Control) -and ($$key.Key -eq [ConsoleKey]::C)) { break } \
+				} \
+				Start-Sleep -Milliseconds 150; \
+			} \
 		} finally { \
-			if ($$back -and -not $$back.HasExited) { taskkill /PID $$back.Id /T /F 2>$$null } \
+			Write-Host '`nEncerrando servidores...' -ForegroundColor Yellow; \
+			Stop-Job -Job $$backJob, $$frontJob -ErrorAction SilentlyContinue; \
+			Remove-Job -Job $$backJob, $$frontJob -Force -ErrorAction SilentlyContinue; \
+			taskkill /IM api.exe /F 2>$$null | Out-Null; \
+			Get-CimInstance Win32_Process -Filter \"Name = 'node.exe' AND CommandLine LIKE '%vite%'\" | ForEach-Object { taskkill /PID $$_.ProcessId /T /F 2>$$null | Out-Null }; \
 		}"
 else
 dev:
@@ -22,13 +35,12 @@ dev:
 	wait
 endif
 
-
 # Atalhos individuais
 front:
 	cd frontend && npm run dev
 
 back:
-	cd backend && go $(MAKE) -C backend run
+	$(MAKE) -C backend run
 
 # Delega os comandos existentes diretamente para o Makefile do backend
 build build-arm test fmt vet tidy clean:

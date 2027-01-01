@@ -103,9 +103,14 @@ body {
 }
 
 .gfl-icon {
-  width: 14px;
-  height: 14px;
+  width: 25px;
+  height: 25px;
   display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .gfl-icon-sprite {
@@ -165,8 +170,8 @@ body {
   position: absolute;
   top: 4px;
   left: 4px;
-  width: 22px;
-  height: 22px;
+  width: 27px;
+  height: 27px;
   display: grid;
   place-items: center;
   background: rgba(20, 25, 30, 0.85);
@@ -229,14 +234,14 @@ body {
 .gfl-card-bg {
   position: absolute;
   bottom: 0%;
-  right: -40%;
+  right: -20%;
   top: auto;
   height: 92%;
   width: auto;
   max-width: none;
   object-fit: contain;
   object-position: bottom right;
-  opacity: 0.25;
+  opacity: 1;
   pointer-events: none;
   z-index: 0;
   -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.1) 100%);
@@ -367,24 +372,126 @@ body {
 .gfl-slot:disabled:hover { border-color: #2c353d; }
 
 /* Barra de stats em quatro colunas */
+/* Barra de stats em quatro colunas pareadas */
 .gfl-stats-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #1b2229;
+  background: rgba(27, 34, 41, 0.9);
   border: 1px solid #2c3740;
   border-radius: 4px;
   margin-bottom: 1rem;
   overflow: hidden;
 }
 
-.gfl-stat-cell {
-  height: 3rem;
+.gfl-stat-col {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0.55rem 0.25rem;
+  justify-content: space-between;
+  padding: 0.55rem 0.65rem;
   position: relative;
+}
+
+.gfl-stat-col:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 14%;
+  height: 72%;
+  width: 1px;
+  background: #303c46;
+}
+
+/* Linha Superior (Stat Principal) */
+.gfl-stat-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgba(48, 60, 70, 0.65);
+}
+
+.gfl-stat-icon {
+  width: 17px;
+  height: 17px;
+  color: #cfd8df;
+  fill: currentColor;
+  stroke: none;
+  flex-shrink: 0;
+}
+
+.gfl-stat-info {
+  display: contents;
+}
+
+.gfl-stat-name {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #8b98a3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.gfl-stat-val {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f4f7f9;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linha Inferior (Boost / CRIT DMG) */
+.gfl-stat-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  padding-top: 0.35rem;
+}
+
+.gfl-stat-sub-icon {
+  width: 13px;
+  height: 13px;
+  color: #8b98a3;
+  fill: currentColor;
+  stroke: none;
+  flex-shrink: 0;
+}
+
+.gfl-stat-sub-name {
+  font-size: 0.6rem;
+  color: #8b98a3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.gfl-stat-sub-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #cfd8df;
+  font-variant-numeric: tabular-nums;
+}
+
+.gfl-stat-sub.is-boost .gfl-stat-sub-val {
+  color: var(--gold);
+}
+
+/* Responsivo: 2x2 em telas estreitas */
+@media (max-width: 540px) {
+  .gfl-stats-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .gfl-stat-col:nth-child(2)::after {
+    display: none;
+  }
+
+  .gfl-stat-col:nth-child(-n + 2) {
+    border-bottom: 1px solid #303c46;
+  }
 }
 
 .gfl-stat-cell:not(:last-child)::after {
@@ -395,13 +502,6 @@ body {
   height: 56%;
   width: 1px;
   background: #303c46;
-}
-
-.gfl-stat-cell svg {
-  width: 18px;
-  height: 18px;
-  color: #cfd8df;
-  margin-bottom: 0.2rem;
 }
 
 .gfl-stat-cell strong {
